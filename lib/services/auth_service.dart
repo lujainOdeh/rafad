@@ -8,7 +8,15 @@ class AuthService {
   Stream<User?> get userStatus => _auth.authStateChanges();
 
   User? get currentUser => _auth.currentUser;
-
+  // بدل ال name بـ fullName 
+  // لازم تضيف ال phone ضمن المتطلبات 
+  // عندي اربع انواع من المستخدمين:
+  //   1- admin (انشأها يدوي)
+  //   2- user  
+  //   3- charity
+  //   4- zakat_committee
+  // لازم تضيف ال role ضمن المتطلبات
+  // لا تنسى إضافة قاعدة الـ Rollback: (await user.delete()) في حال فشل تخزين بيانات الفايرستور عشان ما يعلق الحساب بالـ Auth.
   Future<UserCredential?> signUpWithEmailAndPassword({
     required String email,
     required String password,
