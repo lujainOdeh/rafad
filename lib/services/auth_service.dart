@@ -14,7 +14,7 @@ class AuthService {
     required String password,
     required String fullName,
     required String phone,
-    required String role, 
+    required String role,
   }) async {
     User? user;
     try {
@@ -29,14 +29,15 @@ class AuthService {
         try {
           await _db.collection('users').doc(user.uid).set({
             'uid': user.uid,
-            'fullName': fullName,
+            'full_name': fullName,
             'email': email,
             'phone': phone,
-            'role': role,
-            'createdAt': FieldValue.serverTimestamp(),
+            'roles': [role], 
+            'account_status': 'Active',
+            'created_at': FieldValue.serverTimestamp(),
           });
         } catch (firestoreError) {
-          // Rollback: Delete the auth user if Firestore write fails
+          
           await user.delete();
           rethrow;
         }
@@ -46,7 +47,6 @@ class AuthService {
     } on FirebaseAuthException catch (e) {
       throw _handleAuthException(e);
     } catch (e) {
-    
       if (user != null && _auth.currentUser != null) {
         try {
           await user.delete();

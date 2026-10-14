@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-
 import '../models/equipment_model.dart';
 
 class EquipmentService {
@@ -34,7 +33,7 @@ class EquipmentService {
     try {
         final QuerySnapshot<Map<String, dynamic>> snapshot =
             await _equipmentCollection
-                .where('status', isEqualTo: 'available')
+                .where('status', isEqualTo: 'In_Entity_Stock')
                 .get();
         return snapshot.docs
             .map((DocumentSnapshot<Map<String, dynamic>> document) =>

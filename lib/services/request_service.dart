@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-
 import '../models/request_model.dart';
 
 class RequestService {
@@ -65,10 +64,10 @@ class RequestService {
   }
 
   Future<void> acceptRequest(String requestId) =>
-      updateRequestStatus(requestId, 'accepted');
+      updateRequestStatus(requestId, 'Approved');
 
   Future<void> rejectRequest(String requestId) =>
-      updateRequestStatus(requestId, 'rejected');
+      updateRequestStatus(requestId, 'Rejected');
 
   Future<void> updateRequestStatus(String requestId, String status) async {
     try {

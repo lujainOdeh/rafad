@@ -1,14 +1,17 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../models/user_model.dart';
 
 class UserService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
- 
-  Future<Map<String, dynamic>?> getUserData(String uid) async {
+  Future<UserModel?> getUserData(String uid) async {
     try {
       DocumentSnapshot doc = await _db.collection('users').doc(uid).get();
-      if (doc.exists) {
-        return doc.data() as Map<String, dynamic>?;
+      if (doc.exists && doc.data() != null) {
+        return UserModel.fromJson({
+          ...doc.data() as Map<String, dynamic>,
+          'uid': doc.id,
+        });
       }
       return null;
     } catch (e) {
@@ -16,7 +19,7 @@ class UserService {
     }
   }
 
-
+ 
   Future<void> updateUserData(String uid, Map<String, dynamic> updatedData) async {
     try {
       await _db.collection('users').doc(uid).update(updatedData);
