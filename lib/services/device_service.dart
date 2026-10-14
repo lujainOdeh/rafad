@@ -3,7 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 class DeviceService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
-  // BO-06: Load Home Content using official field name 'available_from'[cite: 10, 14]
+ 
   Stream<List<Map<String, dynamic>>> getHomeInventoryStream() {
     return _db
         .collection('inventory')
@@ -16,7 +16,7 @@ class DeviceService {
             .toList());
   }
 
-  // BO-07: Search Devices[cite: 10]
+  
   Future<List<Map<String, dynamic>>> searchDevices(String queryText) async {
     if (queryText.trim().isEmpty) return [];
 
@@ -39,7 +39,7 @@ class DeviceService {
     }
   }
 
-  // BO-08: Filter Devices using official field name 'managing_entity_id'[cite: 10, 14]
+  
   Future<List<Map<String, dynamic>>> filterDevices({
     String? category,
     String? type, 
