@@ -15,11 +15,11 @@ class RequestService {
   Future<String> createRequest(RequestModel request) async {
     try {
       final DocumentReference<Map<String, dynamic>> document =
-          request.id.isEmpty
+          request.request_id.isEmpty
           ? _requestCollection.doc()
-          : _requestCollection.doc(request.id);
+          : _requestCollection.doc(request.request_id);
       final Map<String, dynamic> data = request.toJson();
-      data['id'] = document.id;
+      data['request_id'] = document.id;
       await document.set(data);
       return document.id;
     } catch (error, stackTrace) {
@@ -34,7 +34,7 @@ class RequestService {
     try {
       final QuerySnapshot<Map<String, dynamic>> snapshot =
           await _requestCollection
-              .where('requesterId', isEqualTo: requesterId)
+              .where('requester_id', isEqualTo: requesterId)
               .get();
       return _mapDocuments(snapshot);
     } catch (error, stackTrace) {
@@ -50,7 +50,9 @@ class RequestService {
   Future<List<RequestModel>> getIncomingRequests(String ownerId) async {
     try {
       final QuerySnapshot<Map<String, dynamic>> snapshot =
-          await _requestCollection.where('ownerId', isEqualTo: ownerId).get();
+          await _requestCollection
+              .where('target_entity_id', isEqualTo: ownerId)
+              .get();
       return _mapDocuments(snapshot);
     } catch (error, stackTrace) {
       Error.throwWithStackTrace(
@@ -89,7 +91,7 @@ class RequestService {
           (DocumentSnapshot<Map<String, dynamic>> document) =>
               RequestModel.fromJson(<String, dynamic>{
                 ...document.data()!,
-                'id': document.id,
+                'request_id': document.id,
               }),
         )
         .toList();

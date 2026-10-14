@@ -6,7 +6,7 @@ class EquipmentService {
     EquipmentService({FirebaseFirestore? firestore})
         : _firestore = firestore ?? FirebaseFirestore.instance;
 
-    static const String _collectionName = 'medical_equipment';
+    static const String _collectionName = 'inventory';
     final FirebaseFirestore _firestore;
 
     CollectionReference<Map<String, dynamic>> get _equipmentCollection =>

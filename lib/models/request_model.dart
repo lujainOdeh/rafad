@@ -1,66 +1,51 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+// ignore_for_file: non_constant_identifier_names
+
+import 'firestore_model_helpers.dart';
 
 class RequestModel {
   const RequestModel({
-    required this.id,
-    required this.equipmentId,
-    required this.requesterId,
-    required this.ownerId,
-    required this.requestType,
+    required this.request_id,
+    required this.requester_id,
+    required this.request_type,
+    this.item_id,
+    required this.target_entity_id,
     required this.status,
-    required this.startDate,
-    required this.endDate,
-    required this.createdAt,
+    this.decision_notes,
+    this.reviewed_by,
+    required this.created_at,
   });
 
-  final String id;
-  final String equipmentId;
-  final String requesterId;
-  final String ownerId;
-  final String requestType;
+  final String request_id;
+  final String requester_id;
+  final String request_type;
+  final String? item_id;
+  final String target_entity_id;
   final String status;
-  final DateTime startDate;
-  final DateTime endDate;
-  final DateTime createdAt;
+  final String? decision_notes;
+  final String? reviewed_by;
+  final DateTime created_at;
 
-  factory RequestModel.fromJson(Map<String, dynamic> json) {
-    return RequestModel(
-      id: json['id'] as String? ?? '',
-      equipmentId: json['equipmentId'] as String? ?? '',
-      requesterId: json['requesterId'] as String? ?? '',
-      ownerId: json['ownerId'] as String? ?? '',
-      requestType: json['requestType'] as String? ?? '',
-      status: json['status'] as String? ?? '',
-      startDate: _dateTimeFromJson(json['startDate']),
-      endDate: _dateTimeFromJson(json['endDate']),
-      createdAt: _dateTimeFromJson(json['createdAt']),
-    );
-  }
+  factory RequestModel.fromJson(Map<String, dynamic> json) => RequestModel(
+        request_id: json['request_id'] as String,
+        requester_id: json['requester_id'] as String,
+        request_type: json['request_type'] as String,
+        item_id: json['item_id'] as String?,
+        target_entity_id: json['target_entity_id'] as String,
+        status: json['status'] as String,
+        decision_notes: json['decision_notes'] as String?,
+        reviewed_by: json['reviewed_by'] as String?,
+        created_at: dateTimeFromFirestore(json['created_at']),
+      );
 
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'id': id,
-      'equipmentId': equipmentId,
-      'requesterId': requesterId,
-      'ownerId': ownerId,
-      'requestType': requestType,
-      'status': status,
-      'startDate': Timestamp.fromDate(startDate),
-      'endDate': Timestamp.fromDate(endDate),
-      'createdAt': Timestamp.fromDate(createdAt),
-    };
-  }
-
-  static DateTime _dateTimeFromJson(Object? value) {
-    if (value is Timestamp) {
-      return value.toDate();
-    }
-    if (value is DateTime) {
-      return value;
-    }
-    if (value is String) {
-      return DateTime.parse(value);
-    }
-    return DateTime.fromMillisecondsSinceEpoch(0);
-  }
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'request_id': request_id,
+        'requester_id': requester_id,
+        'request_type': request_type,
+        'item_id': item_id,
+        'target_entity_id': target_entity_id,
+        'status': status,
+        'decision_notes': decision_notes,
+        'reviewed_by': reviewed_by,
+        'created_at': timestampFromDateTime(created_at),
+      };
 }
