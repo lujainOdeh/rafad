@@ -8,40 +8,51 @@ class AuthService {
   Stream<User?> get userStatus => _auth.authStateChanges();
 
   User? get currentUser => _auth.currentUser;
-  // بدل ال name بـ fullName 
-  // لازم تضيف ال phone ضمن المتطلبات 
-  // عندي اربع انواع من المستخدمين:
-  //   1- admin (انشأها يدوي)
-  //   2- user  
-  //   3- charity
-  //   4- zakat_committee
-  // لازم تضيف ال role ضمن المتطلبات
-  // لا تنسى إضافة قاعدة الـ Rollback: (await user.delete()) في حال فشل تخزين بيانات الفايرستور عشان ما يعلق الحساب بالـ Auth.
+
   Future<UserCredential?> signUpWithEmailAndPassword({
     required String email,
     required String password,
-    required String name,
+    required String fullName,
+    required String phone,
+    required String role, 
   }) async {
+    User? user;
     try {
       UserCredential result = await _auth.createUserWithEmailAndPassword(
         email: email,
         password: password,
       );
 
-      User? user = result.user;
+      user = result.user;
 
       if (user != null) {
-        await _db.collection('users').doc(user.uid).set({
-          'uid': user.uid,
-          'name': name,
-          'email': email,
-          'createdAt': FieldValue.serverTimestamp(),
-        });
+        try {
+          await _db.collection('users').doc(user.uid).set({
+            'uid': user.uid,
+            'fullName': fullName,
+            'email': email,
+            'phone': phone,
+            'role': role,
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+        } catch (firestoreError) {
+          // Rollback: Delete the auth user if Firestore write fails
+          await user.delete();
+          rethrow;
+        }
       }
 
       return result;
     } on FirebaseAuthException catch (e) {
       throw _handleAuthException(e);
+    } catch (e) {
+    
+      if (user != null && _auth.currentUser != null) {
+        try {
+          await user.delete();
+        } catch (_) {}
+      }
+      throw 'An error occurred during registration: $e';
     }
   }
 
