@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:aoun/core/constants/app_constants.dart';
 import 'package:aoun/core/theme/app_colors.dart';
 import 'package:aoun/core/theme/app_typography.dart';
+import 'package:aoun/screens/on_boarding_screen/screen.dart';
 
 // شاشة البداية هي الواجهة الأولى التي يظهرها التطبيق عند التشغيل.
 // وتقوم بتمثيل هوية التطبيق بصرياً عبر خلفية متدرجة، شعار يبرز العلامة التجارية،
@@ -23,6 +25,7 @@ class _SplashScreenState extends State<SplashScreen>
   // كائن الرسوم المتحركة الذي يكرر الحركة في الخلفية ومؤشر التحميل.
   late final AnimationController _loadingController;
   late final AnimationController _decorationController;
+  Timer? _onboardingTimer;
 
   @override
   void initState() {
@@ -37,11 +40,18 @@ class _SplashScreenState extends State<SplashScreen>
       vsync: this,
       duration: const Duration(seconds: 8),
     )..repeat();
+    _onboardingTimer = Timer(const Duration(seconds: 3), () {
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => const OnBoardingScreen()),
+      );
+    });
   }
 
   @override
   void dispose() {
     // نحطم الرسوم المتحركة عند اختفاء الشاشة لتجنب تسريب الذاكرة.
+    _onboardingTimer?.cancel();
     _loadingController.dispose();
     _decorationController.dispose();
     super.dispose();
@@ -117,7 +127,7 @@ class _Branding extends StatelessWidget {
         // حاوية مستديرة تحيط بالشعار وتمنحه بعداً بصرياً ووضوحاً بصرياً مع حدود خفيفة.
         const SizedBox(height: 7),
         Image.asset(
-          'assets/logo/Burgundy_and_Beige_Flow_Emblem.png',
+          'assets/images/logo/Burgundy_and_Beige_Flow_Emblem.png',
           fit: BoxFit.contain,
           width: 80,
           height: 80,

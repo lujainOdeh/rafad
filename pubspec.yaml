@@ -62,9 +62,12 @@ flutter:
 
   # To add assets to your application, add an assets section, like this:
   assets:
-    - assets/logo/Rafad_Caring_Ribbon_Logo.png
-    - assets/logo/Minimal_Rafad_Burgundy_Logo_Mark.png
-    - assets/logo/Burgundy_and_Beige_Flow_Emblem.png
+    - assets/images/logo/Rafad_Caring_Ribbon_Logo.png
+    - assets/images/logo/Minimal_Rafad_Burgundy_Logo_Mark.png
+    - assets/images/logo/Burgundy_and_Beige_Flow_Emblem.png
+    - assets/images/on_boarding/image1.jpg
+    - assets/images/on_boarding/image2.jpg
+    - assets/images/on_boarding/image3.jpg
 
     
 
