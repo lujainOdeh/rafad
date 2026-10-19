@@ -47,7 +47,7 @@ class RequestService {
     try {
       await _requestsCollection.doc(requestId).update({
         'status': status,
-        if (notes != null) 'decision_notes': notes,
+        'decision_notes': ?notes,
       });
     } on FirebaseException catch (e) {
       print('Error updating request status: ${e.message}');

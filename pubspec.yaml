@@ -119,7 +119,6 @@ flutter:
         - asset: assets\fonts\english\Inter_24pt-Medium.ttf
         - asset: assets\fonts\english\Inter_24pt-Regular.ttf
         - asset: assets\fonts\english\Inter_24pt-SemiBold.ttf
-        - asset: assets\fonts\english\Inter_24pt-SemiBoldItalic copy.ttf
         - asset: assets\fonts\english\Inter_24pt-SemiBoldItalic.ttf
         - asset: assets\fonts\english\Inter_24pt-Thin.ttf
         - asset: assets\fonts\english\Inter_24pt-ThinItalic.ttf
