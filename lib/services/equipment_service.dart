@@ -18,7 +18,7 @@ class EquipmentService {
                 ? _equipmentCollection.doc()
                 : _equipmentCollection.doc(equipment.id);
         final Map<String, dynamic> data = equipment.toJson();
-        data['id'] = document.id;
+        data['item_id'] = document.id;
         await document.set(data);
         return document.id;
     } catch (error, stackTrace) {
@@ -39,7 +39,7 @@ class EquipmentService {
             .map((DocumentSnapshot<Map<String, dynamic>> document) =>
                 EquipmentModel.fromJson(<String, dynamic>{
                 ...document.data()!,
-                'id': document.id,
+                'item_id': document.id,
                 }))
             .toList();
     } catch (error, stackTrace) {
@@ -59,7 +59,7 @@ class EquipmentService {
         }
         return EquipmentModel.fromJson(<String, dynamic>{
         ...document.data()!,
-        'id': document.id,
+        'item_id': document.id,
         });
     } catch (error, stackTrace) {
         Error.throwWithStackTrace(

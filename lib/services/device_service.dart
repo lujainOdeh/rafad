@@ -12,7 +12,7 @@ class DeviceService {
         .limit(20)
         .snapshots()
         .map((snapshot) => snapshot.docs
-            .map((doc) => {'id': doc.id, ...doc.data()})
+            .map((doc) => {'item_id': doc.id, ...doc.data()})
             .toList());
   }
 
@@ -32,7 +32,7 @@ class DeviceService {
           .get();
 
       return snapshot.docs
-          .map((doc) => {'id': doc.id, ...doc.data() as Map<String, dynamic>})
+          .map((doc) => {'item_id': doc.id, ...doc.data() as Map<String, dynamic>})
           .toList();
     } catch (e) {
       throw 'Failed to search devices: $e';
@@ -60,7 +60,7 @@ class DeviceService {
 
       QuerySnapshot snapshot = await query.get();
       return snapshot.docs
-          .map((doc) => {'id': doc.id, ...doc.data() as Map<String, dynamic>})
+          .map((doc) => {'item_id': doc.id, ...doc.data() as Map<String, dynamic>})
           .toList();
     } catch (e) {
       throw 'Failed to filter devices: $e';
