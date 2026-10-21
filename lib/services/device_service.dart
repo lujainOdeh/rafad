@@ -1,7 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class DeviceService {
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  final FirebaseFirestore _db;
+  final FirebaseAuth _auth;
+
+  DeviceService({FirebaseFirestore? firestore, FirebaseAuth? auth})
+      : _db = firestore ?? FirebaseFirestore.instance,
+        _auth = auth ?? FirebaseAuth.instance;
 
  
   Stream<List<Map<String, dynamic>>> getHomeInventoryStream() {
@@ -16,8 +22,13 @@ class DeviceService {
             .toList());
   }
 
-  
+  /// البحث عن الأجهزة مع التحقق من المصادقة
   Future<List<Map<String, dynamic>>> searchDevices(String queryText) async {
+    final User? currentUser = _auth.currentUser;
+    if (currentUser == null) {
+      throw Exception('UNAUTHENTICATED: User session is missing or invalid.');
+    }
+
     if (queryText.trim().isEmpty) return [];
 
     String normalizedQuery = queryText.trim().toLowerCase();
@@ -34,17 +45,24 @@ class DeviceService {
       return snapshot.docs
           .map((doc) => {'item_id': doc.id, ...doc.data() as Map<String, dynamic>})
           .toList();
+    } on FirebaseException catch (e) {
+      throw Exception('INTERNAL_ERROR: Failed to search devices: ${e.message}');
     } catch (e) {
-      throw 'Failed to search devices: $e';
+      throw Exception('INTERNAL_ERROR: $e');
     }
   }
 
-  
+
   Future<List<Map<String, dynamic>>> filterDevices({
     String? category,
     String? type, 
     String? managingEntityId,
   }) async {
+    final User? currentUser = _auth.currentUser;
+    if (currentUser == null) {
+      throw Exception('UNAUTHENTICATED: User session is missing or invalid.');
+    }
+
     try {
       Query query = _db.collection('inventory').where('status', isEqualTo: 'In_Entity_Stock');
 
@@ -62,8 +80,10 @@ class DeviceService {
       return snapshot.docs
           .map((doc) => {'item_id': doc.id, ...doc.data() as Map<String, dynamic>})
           .toList();
+    } on FirebaseException catch (e) {
+      throw Exception('INTERNAL_ERROR: Failed to filter devices: ${e.message}');
     } catch (e) {
-      throw 'Failed to filter devices: $e';
+      throw Exception('INTERNAL_ERROR: $e');
     }
   }
 }
