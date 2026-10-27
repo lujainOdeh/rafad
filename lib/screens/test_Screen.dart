@@ -15,7 +15,9 @@ class TestScreen extends StatelessWidget {
     try {
       // 1. Generate an anonymous authentication token
       await FirebaseAuth.instance.signInAnonymously();
-      print('✅ Logged in anonymously!');
+      if (kDebugMode) {
+        print('✅ Logged in anonymously!');
+      }
 
       // 2. Run the tests with the active token
       await DatabaseTester.runAllTests();
