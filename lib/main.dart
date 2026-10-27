@@ -4,7 +4,7 @@ import 'package:aoun/core/constants/app_constants.dart';
 import 'package:aoun/core/theme/app_colors.dart';
 import 'package:aoun/screens/splash_screen.dart';
 
-import 'firebase_options.dart';
+import 'firebase/firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
