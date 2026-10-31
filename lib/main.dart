@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:aoun/screens/core/constants/app_constants.dart';
 import 'package:aoun/screens/core/theme/app_colors.dart';
-import 'package:aoun/screens/splash_screen.dart';
+//import 'package:aoun/screens/splash_screen.dart';
 import 'package:aoun/screens/auth/login_screen.dart';
 import 'package:aoun/screens/auth/register_screen.dart';
 import 'package:aoun/screens/home/home_screen.dart';
@@ -33,7 +33,7 @@ class RafadApp extends StatelessWidget {
         '/register': (_) => const RegisterScreen(),
         '/home': (_) => const HomeScreen(),
       },
-      home: const SplashScreen(),
+      home: const RegisterScreen(),
     );
   }
 }
