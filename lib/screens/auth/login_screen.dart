@@ -9,6 +9,7 @@ import 'package:aoun/screens/auth/auth_background.dart';
 import 'package:aoun/screens/auth/auth_button.dart';
 import 'package:aoun/screens/auth/auth_header.dart';
 import 'package:aoun/screens/auth/auth_text_field.dart';
+import 'package:aoun/services/auth_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -37,7 +38,7 @@ class _LoginScreenState extends State<LoginScreen> {
     Helpers.hideKeyboard(context);
     setState(() => _isLoading = true);
     try {
-      await FirebaseAuth.instance.signInWithEmailAndPassword(
+      await AuthService().signInWithEmailAndPassword(
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );

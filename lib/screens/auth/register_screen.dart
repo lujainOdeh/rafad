@@ -9,6 +9,7 @@ import 'package:aoun/screens/auth/auth_background.dart';
 import 'package:aoun/screens/auth/auth_button.dart';
 import 'package:aoun/screens/auth/auth_header.dart';
 import 'package:aoun/screens/auth/auth_text_field.dart';
+import 'package:aoun/services/auth_service.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -49,9 +50,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
     Helpers.hideKeyboard(context);
     setState(() => _isLoading = true);
     try {
-      await FirebaseAuth.instance.createUserWithEmailAndPassword(
+      await AuthService().signUpWithEmailAndPassword(
         email: _emailController.text.trim(),
         password: _passwordController.text,
+        fullName:
+            '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}',
+        phone: _phoneController.text.trim(),
+        role: 'user',
       );
       if (mounted) Navigator.pushReplacementNamed(context, '/home');
     } on FirebaseAuthException catch (e) {
