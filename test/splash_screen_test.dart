@@ -30,7 +30,7 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
 
-    expect(find.byType(OnBoardingScreen), findsOneWidget);
+    expect(find.byType(OnboardingScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

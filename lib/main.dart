@@ -5,7 +5,6 @@ import 'package:aoun/core/theme/app_colors.dart';
 import 'package:aoun/screens/splash_screen.dart';
 
 import 'firebase/firebase_options.dart';
-
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);

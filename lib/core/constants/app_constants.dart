@@ -1,7 +1,7 @@
 class AppConstants {
   AppConstants._();
 
-  static const String appName = 'زَفَد';
+  static const String appName = 'رَفَدّ';
 
   static const String collectionInventory = 'inventory';
   static const String collectionUsers = 'users';

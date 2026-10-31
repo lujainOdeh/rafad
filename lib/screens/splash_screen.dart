@@ -4,11 +4,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:aoun/core/constants/app_constants.dart';
 import 'package:aoun/core/theme/app_colors.dart';
+import 'package:aoun/core/theme/app_sizes.dart';
 import 'package:aoun/core/theme/app_typography.dart';
 import 'package:aoun/screens/on_boarding_screen/screen.dart';
 
 // شاشة البداية هي الواجهة الأولى التي يظهرها التطبيق عند التشغيل.
-// وتقوم بتمثيل هوية التطبيق بصرياً عبر خلفية متدرجة، شعار يبرز العلامة التجارية،
+// وتقوم بتمثيل هوية التطبيق بصرياً عبر خلفية متدرجة، شعار يبرز العلامة التجارية，
 // ومؤشر تحميل يعكس أن التطبيق ما زال في مرحلة الإعداد والتهيئة.
 
 class SplashScreen extends StatefulWidget {
@@ -43,7 +44,7 @@ class _SplashScreenState extends State<SplashScreen>
     _onboardingTimer = Timer(const Duration(seconds: 3), () {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => const OnBoardingScreen()),
+        MaterialPageRoute<void>(builder: (_) => const OnboardingScreen()),
       );
     });
   }
@@ -75,10 +76,10 @@ class _SplashScreenState extends State<SplashScreen>
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    stops: [0, 0.35, 0.66, 1],
+                    stops: [0, 0.66, 1],
                     colors: [
                       AppColors.secondary,
-                      Color.fromARGB(255, 139, 122, 122),
+                      
                       AppColors.primary,
                       AppColors.dark,
                     ],
@@ -147,7 +148,7 @@ class _Branding extends StatelessWidget {
           'Rafad',
           style: TextStyle(
             fontFamily: 'Inter',
-            fontSize: 23,
+            fontSize: AppSizes.pLarge,
             height: 1.3,
             color: AppColors.textPrimary,
           ),

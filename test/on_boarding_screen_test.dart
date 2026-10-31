@@ -12,7 +12,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const MaterialApp(home: OnBoardingScreen()));
+    await tester.pumpWidget(const MaterialApp(home: OnboardingScreen()));
 
     final cardRect = tester.getRect(
       find.byKey(const ValueKey('onboarding-card')),
@@ -32,7 +32,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const MaterialApp(home: OnBoardingScreen()));
+    await tester.pumpWidget(const MaterialApp(home: OnboardingScreen()));
 
     expect(find.text('أثرك يمتد للجميع'), findsOneWidget);
     await tester.tap(find.byTooltip('التالي'));
@@ -57,7 +57,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const MaterialApp(home: OnBoardingScreen()));
+    await tester.pumpWidget(const MaterialApp(home: OnboardingScreen()));
     expect(find.text('أثرك يمتد للجميع'), findsOneWidget);
 
     await tester.drag(find.byType(PageView), const Offset(-220, 0));
@@ -71,7 +71,7 @@ void main() {
   });
 
   testWidgets('skip button opens the login screen', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: OnBoardingScreen()));
+    await tester.pumpWidget(const MaterialApp(home: OnboardingScreen()));
 
     await tester.tap(find.text('تخطي'));
     await tester.pumpAndSettle();
