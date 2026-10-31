@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:aoun/core/constants/app_constants.dart';
-import 'package:aoun/core/theme/app_colors.dart';
+import 'package:aoun/screens/core/constants/app_constants.dart';
+import 'package:aoun/screens/core/theme/app_colors.dart';
 import 'package:aoun/screens/splash_screen.dart';
+import 'package:aoun/screens/auth/login_screen.dart';
+import 'package:aoun/screens/auth/register_screen.dart';
+import 'package:aoun/screens/home/home_screen.dart';
 
 import 'firebase/firebase_options.dart';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
@@ -23,6 +27,12 @@ class RafadApp extends StatelessWidget {
         fontFamily: 'Cairo',
         colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primary),
       ),
+      routes: {
+        '/login': (_) => const LoginScreen(),
+        '/signup': (_) => const RegisterScreen(),
+        '/register': (_) => const RegisterScreen(),
+        '/home': (_) => const HomeScreen(),
+      },
       home: const SplashScreen(),
     );
   }

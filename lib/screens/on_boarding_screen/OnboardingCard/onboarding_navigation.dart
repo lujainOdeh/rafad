@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:aoun/core/theme/app_colors.dart';
-import 'package:aoun/core/theme/app_sizes.dart';
-import 'package:aoun/core/theme/app_typography.dart';
+import 'package:aoun/screens/core/theme/app_colors.dart';
+import 'package:aoun/screens/core/theme/app_sizes.dart';
+import 'package:aoun/screens/core/theme/app_typography.dart';
 
 class OnboardingNavigation extends StatelessWidget {
   final int currentPage;

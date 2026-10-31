@@ -17,6 +17,11 @@ class AppSizes {
   // Primary Button height
   static const double buttonHeight = 50.0;
 
+  // Compact controls used by the authentication screens.
+  static const double authFieldHeight = 36.0;
+  static const double authButtonHeight = 38.0;
+  static const double authContentMaxWidth = 430.0;
+
   // حجم أيقونة السهم في الـ
   static const double onboardingIconSize = 24.0;
 

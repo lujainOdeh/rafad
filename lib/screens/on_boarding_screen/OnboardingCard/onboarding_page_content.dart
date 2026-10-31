@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:aoun/core/constants/app_constants.dart';
-import 'package:aoun/core/theme/app_colors.dart';
-import 'package:aoun/core/theme/app_sizes.dart';
-import 'package:aoun/core/theme/app_typography.dart';
+import 'package:aoun/screens/core/constants/app_constants.dart';
+import 'package:aoun/screens/core/theme/app_colors.dart';
+import 'package:aoun/screens/core/theme/app_sizes.dart';
+import 'package:aoun/screens/core/theme/app_typography.dart';
 import 'package:aoun/screens/on_boarding_screen/OnboardingCard/onboarding_item.dart';
 
 class OnboardingPageContent extends StatelessWidget {

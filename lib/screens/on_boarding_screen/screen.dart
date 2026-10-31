@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:aoun/core/theme/app_colors.dart';
+import 'package:aoun/screens/core/theme/app_colors.dart';
 import 'package:aoun/screens/on_boarding_screen/OnboardingCard/onboarding_navigation.dart';
 import 'package:aoun/screens/on_boarding_screen/OnboardingCard/animated_onboarding_background.dart';
 import 'package:aoun/screens/on_boarding_screen/OnboardingCard/onboarding_page_content.dart';

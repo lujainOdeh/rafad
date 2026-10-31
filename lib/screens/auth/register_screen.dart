@@ -1,0 +1,237 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:aoun/screens/core/theme/app_colors.dart';
+import 'package:aoun/screens/core/theme/app_sizes.dart';
+import 'package:aoun/screens/core/theme/app_typography.dart';
+import 'package:aoun/screens/core/utils/helpers.dart';
+import 'package:aoun/screens/core/utils/validators.dart';
+import 'package:aoun/screens/auth/auth_background.dart';
+import 'package:aoun/screens/auth/auth_button.dart';
+import 'package:aoun/screens/auth/auth_header.dart';
+import 'package:aoun/screens/auth/auth_text_field.dart';
+
+class RegisterScreen extends StatefulWidget {
+  const RegisterScreen({super.key});
+
+  @override
+  State<RegisterScreen> createState() => _RegisterScreenState();
+}
+
+class _RegisterScreenState extends State<RegisterScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _firstNameController = TextEditingController();
+  final _lastNameController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
+  bool _obscurePassword = true;
+  bool _obscureConfirmation = true;
+  bool _isLoading = false;
+
+  @override
+  void dispose() {
+    for (final controller in [
+      _firstNameController,
+      _lastNameController,
+      _phoneController,
+      _emailController,
+      _passwordController,
+      _confirmPasswordController,
+    ]) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _continue() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    Helpers.hideKeyboard(context);
+    setState(() => _isLoading = true);
+    try {
+      await FirebaseAuth.instance.createUserWithEmailAndPassword(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+      );
+      if (mounted) Navigator.pushReplacementNamed(context, '/home');
+    } on FirebaseAuthException catch (e) {
+      var message = 'حدث خطأ أثناء إنشاء الحساب';
+      if (e.code == 'weak-password') {
+        message = 'كلمة المرور ضعيفة جداً';
+      }
+      if (e.code == 'email-already-in-use') {
+        message = 'البريد الإلكتروني مستخدم بالفعل';
+      }
+      if (mounted) Helpers.showSnackBar(context, message, isError: true);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: AuthBackground(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(
+            child: Form(
+              key: _formKey,
+              child: LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 2, 24, 16),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: constraints.maxHeight - 18,
+                        maxWidth: AppSizes.authContentMaxWidth,
+                      ),
+                      child: Transform.translate(
+                        offset: const Offset(0, -10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const SizedBox(height: 60),
+                            const AuthHeader(),
+                            const SizedBox(height: 14),
+                            Text(
+                              'إنشاء حساب',
+                              textAlign: TextAlign.center,
+                              style: AppTypography.h1.copyWith(
+                                color: AppColors.secondary,
+                                fontSize: 20,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              'أهلاً، يسعدنا وجودك',
+                              textAlign: TextAlign.center,
+                              style: AppTypography.bodySecondary.copyWith(
+                                color: AppColors.secondary,
+                                fontSize: 14,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            const Divider(color: AppColors.dark, height: 2),
+                            const SizedBox(height: 20),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: AuthTextField(
+                                    controller: _firstNameController,
+                                    label: 'الاسم الأول',
+                                    icon: Icons.person_outline,
+                                    textInputAction: TextInputAction.next,
+                                    validator: (v) =>
+                                        v == null || v.trim().isEmpty
+                                        ? 'أدخل الاسم'
+                                        : null,
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: AuthTextField(
+                                    controller: _lastNameController,
+                                    label: 'الاسم الأخير',
+                                    icon: Icons.person_outline,
+                                    textInputAction: TextInputAction.next,
+                                    validator: (v) =>
+                                        v == null || v.trim().isEmpty
+                                        ? 'أدخل الاسم'
+                                        : null,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            AuthTextField(
+                              controller: _phoneController,
+                              label: 'رقم الهاتف',
+                              icon: Icons.phone_outlined,
+                              keyboardType: TextInputType.phone,
+                              textInputAction: TextInputAction.next,
+                              validator: (v) => v == null || v.trim().length < 7
+                                  ? 'أدخل رقم هاتف صحيح'
+                                  : null,
+                            ),
+                            const SizedBox(height: 10),
+                            AuthTextField(
+                              controller: _emailController,
+                              label: 'البريد الإلكتروني',
+                              icon: Icons.mail_outline,
+                              keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.next,
+                              validator: (v) {
+                                final value = v?.trim() ?? '';
+                                if (value.isEmpty)
+                                  return 'أدخل البريد الإلكتروني';
+                                return Validators.validateEmail(value);
+                              },
+                            ),
+                            const SizedBox(height: 10),
+                            AuthTextField(
+                              controller: _passwordController,
+                              label: 'كلمة المرور',
+                              icon: Icons.lock_outline,
+                              obscureText: _obscurePassword,
+                              textInputAction: TextInputAction.next,
+                              onToggleVisibility: () => setState(
+                                () => _obscurePassword = !_obscurePassword,
+                              ),
+                              validator: Validators.validatePassword,
+                            ),
+                            const SizedBox(height: 10),
+                            AuthTextField(
+                              controller: _confirmPasswordController,
+                              label: 'تأكيد كلمة المرور',
+                              icon: Icons.lock_outline,
+                              obscureText: _obscureConfirmation,
+                              textInputAction: TextInputAction.done,
+                              onToggleVisibility: () => setState(
+                                () => _obscureConfirmation =
+                                    !_obscureConfirmation,
+                              ),
+                              validator: (v) => v != _passwordController.text
+                                  ? 'كلمتا المرور غير متطابقتين'
+                                  : null,
+                            ),
+                            const SizedBox(height: 16),
+                            AuthButton(
+                              label: 'متابعة',
+                              onPressed: _continue,
+                              isLoading: _isLoading,
+                            ),
+                            const SizedBox(height: 12),
+                            const Divider(color: AppColors.dark, height: 2),
+                            const SizedBox(height: 20),
+                            Center(
+                              child: TextButton(
+                                onPressed: () => Navigator.pushReplacementNamed(
+                                  context,
+                                  '/login',
+                                ),
+                                child: Text(
+                                  'لديك حساب بالفعل؟ تسجيل الدخول',
+                                  style: AppTypography.bodySecondary.copyWith(
+                                    color: AppColors.primary,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ),
+                            ),
+
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

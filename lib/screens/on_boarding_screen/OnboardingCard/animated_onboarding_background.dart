@@ -1,6 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
-import 'package:aoun/core/theme/app_colors.dart';
+import 'package:aoun/screens/core/theme/app_colors.dart';
 
 
 class AnimatedOnboardingBackground extends StatelessWidget {
