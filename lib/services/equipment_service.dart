@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/equipment_model.dart';
+import 'inventory_service.dart';
 
 class EquipmentService {
     EquipmentService({FirebaseFirestore? firestore})
@@ -19,6 +20,7 @@ class EquipmentService {
                 : _equipmentCollection.doc(equipment.id);
         final Map<String, dynamic> data = equipment.toJson();
         data['item_id'] = document.id;
+        data['name'] = InventoryService.normalizeName(equipment.name);
         await document.set(data);
         return document.id;
     } catch (error, stackTrace) {
@@ -71,7 +73,9 @@ class EquipmentService {
 
     Future<void> updateEquipment(EquipmentModel equipment) async {
     try {
-        await _equipmentCollection.doc(equipment.id).update(equipment.toJson());
+        final data = equipment.toJson();
+        data['name'] = InventoryService.normalizeName(equipment.name);
+        await _equipmentCollection.doc(equipment.id).update(data);
     } catch (error, stackTrace) {
         Error.throwWithStackTrace(
         Exception('Failed to update equipment ${equipment.id}: $error'),
