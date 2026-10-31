@@ -1,0 +1,78 @@
+# Project Overview
+
+## Evidence scope
+
+This document describes the repository as inspected. Product requirements
+that are not represented in source code are **NOT_DEFINED**.
+
+## Vision and goals
+
+- **IN_PROGRESS** — provide an Arabic-friendly Rafad experience in Flutter.
+- **IMPLEMENTED** — use Firebase Authentication for identity.
+- **IMPLEMENTED** — use Cloud Firestore through Dart services.
+- **IN_PROGRESS** — provide inventory, entity, request, and profile flows;
+  service methods exist, but the corresponding screen files are currently
+  zero-byte placeholders and the application entry point opens registration
+  with a minimal home screen.
+- **NOT_DEFINED** — final product scope, operational workflows, and release
+  acceptance criteria.
+
+## Roles
+
+- **IMPLEMENTED** — registration requires a selected role and stores it as the
+  single-element `roles` array in `users/{uid}`.
+- **NOT_DEFINED** — the authoritative role vocabulary and the permissions
+  attached to each role. Do not infer administrator or employee privileges
+  from the UI.
+
+## Implemented or partially implemented features
+
+| Feature | Status | Evidence |
+|---|---|---|
+| Email/password registration | IMPLEMENTED | `lib/services/auth_service.dart`, `lib/screens/auth/register_screen.dart` |
+| Email/password login | IMPLEMENTED | `lib/services/auth_service.dart`, `lib/screens/auth/login_screen.dart` |
+| Sign out | IMPLEMENTED | `AuthService` and `HomeScreen` |
+| Auth-state stream exposure | IMPLEMENTED | `AuthService.userStatus`; no app-level listener is wired in `main.dart` |
+| User profile read/update | IMPLEMENTED | `lib/services/user_service.dart`, `UserModel` |
+| Inventory create/search/filter/detail/status operations | IMPLEMENTED | `InventoryService`, `DeviceService`, `EquipmentService`; UI screens are placeholders |
+| Entity registration, approval query, status update | IMPLEMENTED | `EntityService` |
+| Digital-license issue/query/validity check | IMPLEMENTED | `EntityService` |
+| Request create/query/status update | IMPLEMENTED | `RequestService` |
+| Arabic RTL home presentation | IMPLEMENTED | `lib/screens/home/user/home_screen.dart` uses `Directionality.rtl` |
+| Firebase Storage uploads | NOT_DEFINED | No Storage SDK or service found |
+| Cloud Functions | NOT_DEFINED | No functions directory/configuration found |
+| Production Security Rules | NOT_DEFINED | No rules files found |
+| Completed chat, loans, donations, reports, notifications, audit workflows | NOT_DEFINED | Runtime services are absent; several related model files are declarations or zero-byte placeholders |
+
+## Functional requirements
+
+The code establishes the following client behavior: collect registration
+details, create an Auth account, create a matching user document, sign in,
+read/write the named Firestore collections, and display results in screens.
+Validation and authorization requirements beyond the observed code are
+**NOT_DEFINED**.
+
+## Non-functional requirements
+
+- **IMPLEMENTED** — modular folders, typed model conversion, shared theme
+  constants, and Flutter lint configuration.
+- **IMPLEMENTED** — Arabic font assets and explicit RTL on the home screen.
+- **IN_PROGRESS** — consistent error handling; services mix rethrown Firebase
+  errors, string exceptions, and `print`.
+- **IN_PROGRESS** — test alignment; the current full test run fails in the
+  counter smoke test and the splash text assertion.
+- **NOT_DEFINED** — performance targets, availability, localization strategy,
+  accessibility criteria, and release environments.
+
+## Current implementation boundary
+
+The models in `lib/models/` are broader than the active service layer, and
+`chat_model.dart`, `device_model.dart`, and `message_model.dart` are currently
+zero-byte files. A model does not prove that a collection exists or that a
+feature is shipped. Confirm requirements and Firebase Rules before extending
+any of those areas.
+
+The current Git worktree also contains deletions of the former
+`lib/screens/home/home_screen.dart`, `lib/screens/chat/chat_screen.dart`, and
+`lib/screens/chat/chats_screen.dart`; these were not changed during this
+documentation analysis.
