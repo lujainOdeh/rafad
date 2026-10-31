@@ -9,6 +9,15 @@ class AuthService {
 
   User? get currentUser => _auth.currentUser;
 
+  Future<bool> isEmailRegistered(String email) async {
+    final querySnapshot = await _db
+        .collection('users')
+        .where('email', isEqualTo: email)
+        .limit(1)
+        .get();
+    return querySnapshot.docs.isNotEmpty;
+  }
+
   Future<UserCredential?> signUpWithEmailAndPassword({
     required String email,
     required String password,
@@ -18,6 +27,24 @@ class AuthService {
   }) async {
     User? user;
     try {
+      if (await isEmailRegistered(email)) {
+        throw FirebaseAuthException(
+          code: 'email-already-in-use',
+          message: 'The email address is already in use.',
+        );
+      }
+
+      // Password strength validation
+      if (password.length < 8 ||
+          !password.contains(RegExp(r'[A-Z]')) ||
+          !password.contains(RegExp(r'[0-9]')) ||
+          !password.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'))) {
+        throw FirebaseAuthException(
+          code: 'weak-password',
+          message: 'Password must be at least 8 characters long, contain at least one uppercase letter, one number, and one special character.',
+        );
+      }
+
       UserCredential result = await _auth.createUserWithEmailAndPassword(
         email: email,
         password: password,
@@ -32,27 +59,24 @@ class AuthService {
             'full_name': fullName,
             'email': email,
             'phone': phone,
-            'roles': [role], 
+            'roles': [role],
             'account_status': 'Active',
             'created_at': FieldValue.serverTimestamp(),
           });
         } catch (firestoreError) {
-          
           await user.delete();
           rethrow;
         }
       }
 
       return result;
-    } on FirebaseAuthException catch (e) {
-      throw _handleAuthException(e);
     } catch (e) {
       if (user != null && _auth.currentUser != null) {
         try {
           await user.delete();
         } catch (_) {}
       }
-      throw 'An error occurred during registration: $e';
+      rethrow;
     }
   }
 
@@ -60,14 +84,10 @@ class AuthService {
     required String email,
     required String password,
   }) async {
-    try {
-      return await _auth.signInWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
-    } on FirebaseAuthException catch (e) {
-      throw _handleAuthException(e);
-    }
+    return await _auth.signInWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
   }
 
   Future<void> signOut() async {
@@ -83,11 +103,11 @@ class AuthService {
       case 'email-already-in-use':
         return 'The account already exists for that email.';
       case 'weak-password':
-        return 'The password provided is too weak.';
+        return 'Password must be at least 8 characters long, contain at least one uppercase letter, one number, and one special character.';
       case 'invalid-email':
         return 'The email address is invalid.';
       default:
-        return 'An error occurred: ${e.message}';
+        return e.message ?? 'An unknown error occurred.';
     }
   }
 }

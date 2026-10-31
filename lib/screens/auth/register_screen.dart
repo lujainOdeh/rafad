@@ -67,13 +67,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
         role: _selectedRole!,
       );
       if (mounted) Navigator.pushReplacementNamed(context, '/home');
-    } on FirebaseAuthException catch (e) {
-      var message = 'حدث خطأ أثناء إنشاء الحساب';
-      if (e.code == 'weak-password') {
-        message = 'كلمة المرور ضعيفة جداً';
-      }
-      if (e.code == 'email-already-in-use') {
-        message = 'البريد الإلكتروني مستخدم بالفعل';
+    } catch (e) {
+      String message = 'حدث خطأ أثناء إنشاء الحساب';
+      if (e is FirebaseAuthException) {
+        if (e.code == 'weak-password') {
+          message =
+              'كلمة المرور يجب أن تكون 8 أحرف على الأقل، وتحتوي على حرف كبير واحد على الأقل، ورقم واحد على الأقل، وحرف خاص واحد على الأقل.';
+        } else if (e.code == 'invalid-email') {
+          message = 'البريد الإلكتروني المدخل غير صالح.';
+        } else if (e.code == 'email-already-in-use') {
+          message = 'البريد الإلكتروني مستخدم بالفعل.';
+        } else if (e.message != null && e.message!.isNotEmpty) {
+          message = e.message!;
+        }
+      } else {
+        message = e.toString();
       }
       if (mounted) Helpers.showSnackBar(context, message, isError: true);
     } finally {

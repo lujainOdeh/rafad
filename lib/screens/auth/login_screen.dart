@@ -43,12 +43,33 @@ class _LoginScreenState extends State<LoginScreen> {
         password: _passwordController.text,
       );
       if (mounted) Navigator.pushReplacementNamed(context, '/home');
-    } on FirebaseAuthException catch (e) {
-      var message = 'حدث خطأ أثناء تسجيل الدخول';
-      if (e.code == 'user-not-found' ||
-          e.code == 'wrong-password' ||
-          e.code == 'invalid-credential') {
-        message = 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
+    } catch (e) {
+      String message = 'حدث خطأ أثناء تسجيل الدخول';
+      if (e is FirebaseAuthException) {
+        if (e.code == 'user-not-found' ||
+            e.code == 'wrong-password' ||
+            e.code == 'invalid-credential') {
+          message = 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
+        } else if (e.code == 'invalid-email') {
+          message = 'البريد الإلكتروني المدخل غير صالح.';
+        } else if (e.code == 'too-many-requests') {
+          message = 'تم حظر الطلبات مؤقتاً لكثرة المحاولات الخاطئة. يرجى المحاولة لاحقاً.';
+        } else if (e.message != null && e.message!.isNotEmpty) {
+          message = e.message!;
+        }
+      } else {
+        final errStr = e.toString();
+        if (errStr.contains('unusual activity') ||
+            errStr.contains('blocked all requests') ||
+            errStr.contains('too-many-requests')) {
+          message = 'تم حظر الطلبات مؤقتاً لكثرة المحاولات الخاطئة. يرجى المحاولة لاحقاً.';
+        } else if (errStr.contains('wrong-password') ||
+            errStr.contains('invalid-credential') ||
+            errStr.contains('user-not-found')) {
+          message = 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
+        } else {
+          message = errStr;
+        }
       }
       if (mounted) Helpers.showSnackBar(context, message, isError: true);
     } finally {
@@ -81,7 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             const AuthHeader(showLogo: true),
-                            const SizedBox(height: AppSizes.pLarge+30),
+                            const SizedBox(height: AppSizes.pLarge + 30),
                             Text(
                               'تسجيل الدخول',
                               textAlign: TextAlign.center,
