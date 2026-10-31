@@ -114,7 +114,7 @@ class OnboardingNavigation extends StatelessWidget {
           width: currentPage == index ? 24 : 6,
           decoration: BoxDecoration(
             color: currentPage == index
-                ? AppColors.scaffoldBackground
+                ? const Color(0xFF35191D)
                 : AppColors.secondary,
             borderRadius: BorderRadius.circular(AppSizes.rSmall / 2),
           ),
