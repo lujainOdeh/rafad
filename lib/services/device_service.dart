@@ -111,4 +111,88 @@ class DeviceService {
       throw InventoryQueryException('INTERNAL_ERROR', '$e');
     }
   }
+
+  /// Loads item details only after the item and its managing entity are verified to exist and be in the correct state.
+  Future<Map<String, dynamic>> getDeviceDetails(String itemId) async {
+    try {
+      await InventoryService.verifyAuthenticated(_auth);
+
+      final trimmedId = itemId.trim();
+      if (trimmedId.isEmpty) {
+        throw const InventoryQueryException(
+          'NOT_FOUND',
+          'item_id is missing or invalid.',
+        );
+      }
+
+      final DocumentSnapshot<Map<String, dynamic>> itemDoc = await _db
+          .collection('inventory')
+          .doc(trimmedId)
+          .get();
+      final itemData = itemDoc.data();
+      if (!itemDoc.exists || itemData == null) {
+        throw const InventoryQueryException(
+          'NOT_FOUND',
+          'Item does not exist in inventory.',
+        );
+      }
+      if (itemData['status'] != 'In_Entity_Stock') {
+        throw const InventoryQueryException(
+          'NOT_FOUND',
+          'Inventory status is not In_Entity_Stock.',
+        );
+      }
+
+      final rawManagingEntityId = itemData['managing_entity_id'];
+      if (rawManagingEntityId is! String ||
+          rawManagingEntityId.trim().isEmpty) {
+        throw const InventoryQueryException(
+          'NOT_FOUND',
+          'managing_entity_id is missing or invalid.',
+        );
+      }
+
+      final DocumentSnapshot<Map<String, dynamic>> entityDoc = await _db
+          .collection('entities')
+          .doc(rawManagingEntityId.trim())
+          .get();
+      final entityData = entityDoc.data();
+      if (!entityDoc.exists || entityData == null) {
+        throw const InventoryQueryException(
+          'PERMISSION_DENIED',
+          'Managing entity is not Approved.',
+        );
+      }
+      if (entityData['status'] != 'Approved') {
+        throw const InventoryQueryException(
+          'PERMISSION_DENIED',
+          'Managing entity is not Approved.',
+        );
+      }
+
+      return {
+        ...itemData,
+        'item_id': itemDoc.id,
+        'managing_entity_info': {
+          ...entityData,
+          'entity_id': entityDoc.id,
+        },
+      };
+    } on InventoryQueryException {
+      rethrow;
+    } on FirebaseException catch (e) {
+      if (e.code == 'unauthenticated') {
+        throw const InventoryQueryException(
+          'UNAUTHENTICATED',
+          'Firebase rejected the current ID Token.',
+        );
+      }
+      throw InventoryQueryException(
+        'INTERNAL_ERROR',
+        'Failed to get device details: ${e.message}',
+      );
+    } catch (e) {
+      throw InventoryQueryException('INTERNAL_ERROR', '$e');
+    }
+  }
 }
