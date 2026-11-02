@@ -64,8 +64,11 @@ Auth exceptions are mapped to user-facing strings. Firestore services log some
 errors with `print`, rethrow Firebase exceptions, or wrap them in strings and
 `Exception` values. This is existing behavior, not a complete error contract.
 Authorization and sensitive state transitions must not rely on client checks.
-Cloud Functions are **NOT_DEFINED** and should be introduced only for a
-confirmed trusted-server requirement.
+Cloud Functions — IMPLEMENTED: `functions/src/index.ts` exports the
+authenticated callable `createDonation`. It validates donation input, checks
+`entities/{entity_id}.status == "Approved"` with the Admin SDK, and writes a
+pending record to `financial_donations`. Guests are rejected. Production
+Security Rules and payment-provider integration remain **NOT_DEFINED**.
 
 ## Testing
 

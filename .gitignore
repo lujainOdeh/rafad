@@ -10,6 +10,8 @@
 .history
 .svn/
 .swiftpm/
+.claude/
+.claude-flow/
 migrate_working_dir/
 
 # IntelliJ related
@@ -32,6 +34,8 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
+functions/node_modules/
+functions/lib/
 
 # Symbolication related
 app.*.symbols

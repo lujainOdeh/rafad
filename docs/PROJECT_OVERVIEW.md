@@ -40,9 +40,9 @@ that are not represented in source code are **NOT_DEFINED**.
 | Request create/query/status update | IMPLEMENTED | `RequestService` |
 | Arabic RTL home presentation | IMPLEMENTED | `lib/screens/home/user/home_screen.dart` uses `Directionality.rtl` |
 | Firebase Storage uploads | NOT_DEFINED | No Storage SDK or service found |
-| Cloud Functions | NOT_DEFINED | No functions directory/configuration found |
+| Cloud Functions | IMPLEMENTED | `functions/src/index.ts` exports authenticated callable `createDonation`; payment processing remains NOT_DEFINED |
 | Production Security Rules | NOT_DEFINED | No rules files found |
-| Completed chat, loans, donations, reports, notifications, audit workflows | NOT_DEFINED | Runtime services are absent; several related model files are declarations or zero-byte placeholders |
+| Completed chat, loans, reports, notifications, audit workflows | NOT_DEFINED | Runtime services are absent; several related model files are declarations or zero-byte placeholders |
 
 ## Functional requirements
 

@@ -15,8 +15,9 @@ finished product.
 - `dropdown_button2`
 - Cairo and Inter font assets
 
-Firebase Storage, Cloud Functions, and a custom backend are not implemented in
-this repository.
+Firebase Storage and a custom backend are not implemented in this repository.
+The `functions/` directory contains a TypeScript Firebase callable Function
+(`createDonation`) for authenticated donation creation.
 
 ## Repository map
 
@@ -31,7 +32,8 @@ lib/
   database_tester.dart      Manual Firestore/security/transaction checks
 assets/                     Logos, onboarding images, and fonts
 docs/                       Maintainer and AI documentation
-firebase.json               FlutterFire project mapping
+firebase.json               FlutterFire project mapping and Functions config
+functions/                   TypeScript Firebase callable Functions
 ```
 
 ## Firebase
