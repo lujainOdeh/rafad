@@ -32,18 +32,20 @@ fields such as `roles` or `account_status`.
 
 - `RequestService`: creates requests, queries by requester/entity, and updates
   status/decision notes. Its UI callers are not currently implemented.
-- `InventoryService`: creates offers, lists/searches/filters available
-  inventory, loads a device plus its approved managing entity, and updates
-  status.
-- `DeviceService`: alternate map-based inventory stream/search/filter service.
+- `InventoryService`: creates model-based inventory items,
+  lists/searches/filters available inventory, loads a device plus its approved
+  managing entity, and updates status.
+- `DeviceService`: map-based inventory stream/search/filter service and device
+  offer creation. The method returns the created document ID; its UI success
+  response is not wired.
 - `EquipmentService`: alternate typed inventory create/read/update/status
   service.
 - `EntityService`: creates/reads/queries/updates entities and issues or
   verifies digital licenses.
 
-The duplicate inventory services have overlapping responsibilities and should
-not be expanded independently without a design decision. Their device UI
-files are currently zero-byte placeholders.
+The inventory services have overlapping responsibilities and use different
+document shapes; reconcile them before sharing device offers with model-based
+inventory screens. The device UI files are currently zero-byte placeholders.
 
 ## Storage — NOT_DEFINED
 

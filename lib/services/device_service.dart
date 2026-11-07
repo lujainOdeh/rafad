@@ -173,10 +173,7 @@ class DeviceService {
       return {
         ...itemData,
         'item_id': itemDoc.id,
-        'managing_entity_info': {
-          ...entityData,
-          'entity_id': entityDoc.id,
-        },
+        'managing_entity_info': {...entityData, 'entity_id': entityDoc.id},
       };
     } on InventoryQueryException {
       rethrow;
@@ -190,6 +187,81 @@ class DeviceService {
       throw InventoryQueryException(
         'INTERNAL_ERROR',
         'Failed to get device details: ${e.message}',
+      );
+    } catch (e) {
+      throw InventoryQueryException('INTERNAL_ERROR', '$e');
+    }
+  }
+
+  /// Creates an inventory offer and returns its generated document ID.
+  Future<String> createDeviceOffer({
+    required String deviceType,
+    required String condition,
+    required String location,
+    required String availability,
+    required String offerType,
+    required String imageUrl,
+    int? lendingDurationDays,
+  }) async {
+    try {
+      await InventoryService.verifyAuthenticated(_auth);
+      final currentUser = _auth.currentUser;
+      if (currentUser == null) {
+        throw const InventoryQueryException(
+          'UNAUTHENTICATED',
+          'User must be logged in to create a device offer.',
+        );
+      }
+
+      final normalizedOfferType = offerType.trim();
+      if (deviceType.trim().isEmpty ||
+          condition.trim().isEmpty ||
+          location.trim().isEmpty ||
+          availability.trim().isEmpty ||
+          imageUrl.trim().isEmpty ||
+          !const {'Donation', 'Lending'}.contains(normalizedOfferType)) {
+        throw const InventoryQueryException(
+          'INVALID_INPUT',
+          'Missing mandatory specs, image_url, or a valid offer_type.',
+        );
+      }
+
+      if (normalizedOfferType == 'Lending' &&
+          (lendingDurationDays == null || lendingDurationDays <= 0)) {
+        throw const InventoryQueryException(
+          'INVALID_LENDING_DURATION',
+          'A positive lending duration is required for Lending offers.',
+        );
+      }
+
+      final docRef = await _db.collection('inventory').add({
+        'owner_id': currentUser.uid,
+        'device_type': deviceType.trim(),
+        'condition': condition.trim(),
+        'location': location.trim(),
+        'availability': availability.trim(),
+        'offer_type': normalizedOfferType,
+        'image_url': imageUrl.trim(),
+        'lending_duration': normalizedOfferType == 'Lending'
+            ? lendingDurationDays
+            : null,
+        'status': 'Pending_Review',
+        'created_at': FieldValue.serverTimestamp(),
+      });
+
+      return docRef.id;
+    } on InventoryQueryException {
+      rethrow;
+    } on FirebaseException catch (e) {
+      if (e.code == 'unauthenticated') {
+        throw const InventoryQueryException(
+          'UNAUTHENTICATED',
+          'Firebase rejected the current ID Token.',
+        );
+      }
+      throw InventoryQueryException(
+        'INTERNAL_ERROR',
+        'Failed to create device offer: ${e.message}',
       );
     } catch (e) {
       throw InventoryQueryException('INTERNAL_ERROR', '$e');

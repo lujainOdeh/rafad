@@ -59,7 +59,21 @@ and order by `name`; filtering supports `category`, `type`, and
 logic. `EquipmentModel`/`EquipmentService` use a conflicting camelCase schema
 (`ownerId`, `imageUrl`, `createdAt`, etc.); reconcile before using that path.
 
-Permissions, indexes, and allowed status transitions: **NOT_DEFINED**.
+**IN_PROGRESS — Device offer submission:** `DeviceService.createDeviceOffer`
+requires an authenticated user and validates non-empty `device_type`,
+`condition`, `location`, `availability`, `image_url`, and an `offer_type` of
+`Donation` or `Lending`. Lending offers require a positive
+`lending_duration`; donation offers store it as null. The service creates a
+Firestore-generated `inventory/{item_id}` document with `owner_id`,
+`device_type`, `condition`, `location`, `availability`, `offer_type`,
+`image_url`, `lending_duration`, `created_at`, and initial `status` exactly
+`Pending_Review`, then returns the generated ID for the caller's success
+response. This payload is not represented by `InventoryModel`, whose schema
+above is used by other inventory paths. No UI success message is wired.
+
+Permissions, indexes, and server-enforced initial status: **NOT_DEFINED**.
+The client sets `Pending_Review`, but only deployed Firestore Security Rules or
+trusted server code can enforce that status and owner authorization.
 
 ## Active collection: `entities`
 
