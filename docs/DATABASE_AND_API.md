@@ -75,6 +75,15 @@ Permissions, indexes, and server-enforced initial status: **NOT_DEFINED**.
 The client sets `Pending_Review`, but only deployed Firestore Security Rules or
 trusted server code can enforce that status and owner authorization.
 
+The `reviewDeviceOffer` callable is **IMPLEMENTED** in
+`functions/src/index.ts`. An authenticated caller must have an `Admin` role
+(case-insensitive) in `users/{uid}.roles`, must not match `owner_id`, and can
+transition only `Pending_Review` items. It writes `status` as `Approved` or
+`Rejected`, plus `reviewed_by` and `reviewed_at`. Authorization failures use
+`PERMISSION_DENIED`; invalid current state uses `INVALID_STATE` in the
+callable error details.
+
+
 ## Active collection: `entities`
 
 **Purpose/status:** **IMPLEMENTED** managed entities. IDs are generated with

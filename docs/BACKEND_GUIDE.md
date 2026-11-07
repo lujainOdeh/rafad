@@ -74,6 +74,17 @@ with the Admin SDK, and writes a pending record to
 `financial_donations`. Guests are rejected. Production Security Rules and
 payment-provider integration remain **NOT_DEFINED**.
 
+`reviewDeviceOffer` is **IMPLEMENTED** as an authenticated callable in
+`functions/src/index.ts`. It authorizes against the caller's
+`users/{uid}.roles` array, accepting the `Admin` role case-insensitively,
+rejects self-owned offers, requires `inventory/{item_id}.status` to be
+`Pending_Review`, and writes the selected `Approved` or `Rejected` status with
+`reviewed_by` and `reviewed_at`. Invalid state uses Firebase
+`failed-precondition` with `details.applicationCode == "INVALID_STATE"`;
+authorization failures use `permission-denied` with
+`details.applicationCode == "PERMISSION_DENIED"`.
+
+
 ## Testing
 
 `lib/database_tester.dart` contains manual checks for inventory create/read,

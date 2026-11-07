@@ -15,6 +15,22 @@ type DonationPayload = {
   is_anonymous: boolean;
 };
 
+type ReviewDeviceOfferPayload = {
+  item_id: string;
+  review_decision: "Approved" | "Rejected";
+};
+
+function applicationError(
+  errorCode: "PERMISSION_DENIED" | "INVALID_STATE",
+  message: string,
+): HttpsError {
+  return new HttpsError(
+    errorCode === "PERMISSION_DENIED" ? "permission-denied" : "failed-precondition",
+    message,
+    { applicationCode: errorCode, code: errorCode },
+  );
+}
+
 function validationError(
   message: string,
   applicationCode: "INVALID_AMOUNT" | "INVALID_CURRENCY",
@@ -63,6 +79,99 @@ export function validatePayload(data: unknown): DonationPayload {
     amount,
     currency: "JOD",
     is_anonymous: isAnonymous ?? false,
+  };
+}
+
+export function validateReviewDeviceOfferPayload(
+  data: unknown,
+): ReviewDeviceOfferPayload {
+  const payload = data as Record<string, unknown> | null;
+  if (payload === null || typeof payload !== "object") {
+    throw new HttpsError("invalid-argument", "Review payload is required.");
+  }
+
+  const itemId = payload.item_id;
+  if (typeof itemId !== "string" || itemId.trim().length === 0) {
+    throw new HttpsError("invalid-argument", "item_id is required.");
+  }
+
+  const reviewDecision = payload.review_decision;
+  if (reviewDecision !== "Approved" && reviewDecision !== "Rejected") {
+    throw new HttpsError(
+      "invalid-argument",
+      "review_decision must be Approved or Rejected.",
+    );
+  }
+
+  return {
+    item_id: itemId.trim(),
+    review_decision: reviewDecision,
+  };
+}
+
+export async function reviewDeviceOfferHandler(
+  request: CallableRequest<unknown>,
+  database: Firestore = db,
+): Promise<{
+  item_id: string;
+  status: "Approved" | "Rejected";
+  message: string;
+}> {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Authentication is required.");
+  }
+
+  const review = validateReviewDeviceOfferPayload(request.data);
+  const userSnapshot = await database
+    .collection("users")
+    .doc(request.auth.uid)
+    .get();
+  const roles = userSnapshot.data()?.roles;
+  const isAdmin =
+    Array.isArray(roles) &&
+    roles.some(
+      (role): role is string =>
+        typeof role === "string" && role.toLowerCase() === "admin",
+    );
+
+  if (!isAdmin) {
+    throw applicationError(
+      "PERMISSION_DENIED",
+      "An Admin role is required to review device offers.",
+    );
+  }
+
+  const itemRef = database.collection("inventory").doc(review.item_id);
+  const itemSnapshot = await itemRef.get();
+  const itemData = itemSnapshot.data();
+
+  if (
+    !itemSnapshot.exists ||
+    itemData?.status !== "Pending_Review"
+  ) {
+    throw applicationError(
+      "INVALID_STATE",
+      "The device offer is not pending review.",
+    );
+  }
+
+  if (itemData.owner_id === request.auth.uid) {
+    throw applicationError(
+      "PERMISSION_DENIED",
+      "An Admin cannot review their own device offer.",
+    );
+  }
+
+  await itemRef.update({
+    status: review.review_decision,
+    reviewed_by: request.auth.uid,
+    reviewed_at: FieldValue.serverTimestamp(),
+  });
+
+  return {
+    item_id: review.item_id,
+    status: review.review_decision,
+    message: "Device offer review recorded successfully.",
   };
 }
 
@@ -122,4 +231,8 @@ export async function createDonationHandler(
 
 export const createDonation = onCall((request) =>
   createDonationHandler(request),
+);
+
+export const reviewDeviceOffer = onCall((request) =>
+  reviewDeviceOfferHandler(request),
 );
