@@ -1,5 +1,5 @@
 import { getApps, initializeApp } from "firebase-admin/app";
-import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { FieldValue, getFirestore, type Firestore } from "firebase-admin/firestore";
 import { HttpsError, onCall, type CallableRequest } from "firebase-functions/v2/https";
 
 if (getApps().length === 0) {
@@ -68,6 +68,7 @@ export function validatePayload(data: unknown): DonationPayload {
 
 export async function createDonationHandler(
   request: CallableRequest<unknown>,
+  database: Firestore = db,
 ): Promise<{
   donation_id: string;
   status: "Pending_Payment";
@@ -80,15 +81,26 @@ export async function createDonationHandler(
   }
 
   const donation = validatePayload(request.data);
-  const entity = await db.collection("entities").doc(donation.entity_id).get();
-  if (!entity.exists || entity.data()?.status !== "Approved") {
+  const entity = await database
+    .collection("entities")
+    .doc(donation.entity_id)
+    .get();
+  const allowedEntityTypes = new Set(["charity", "zakat_committee"]);
+  const entityData = entity.data();
+
+  if (
+    !entity.exists ||
+    entityData?.status !== "Approved" ||
+    typeof entityData.type !== "string" ||
+    !allowedEntityTypes.has(entityData.type)
+  ) {
     throw new HttpsError("failed-precondition", "Entity is not approved.", {
       applicationCode: "UNAPPROVED_ENTITY",
       code: "UNAPPROVED_ENTITY",
     });
   }
 
-  const donationRef = db.collection("financial_donations").doc();
+  const donationRef = database.collection("financial_donations").doc();
   await donationRef.set({
     donor_id: request.auth.uid,
     entity_id: donation.entity_id,
@@ -108,4 +120,6 @@ export async function createDonationHandler(
   };
 }
 
-export const createDonation = onCall(createDonationHandler);
+export const createDonation = onCall((request) =>
+  createDonationHandler(request),
+);

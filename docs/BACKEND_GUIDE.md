@@ -66,9 +66,11 @@ errors with `print`, rethrow Firebase exceptions, or wrap them in strings and
 Authorization and sensitive state transitions must not rely on client checks.
 Cloud Functions — IMPLEMENTED: `functions/src/index.ts` exports the
 authenticated callable `createDonation`. It validates donation input, checks
-`entities/{entity_id}.status == "Approved"` with the Admin SDK, and writes a
-pending record to `financial_donations`. Guests are rejected. Production
-Security Rules and payment-provider integration remain **NOT_DEFINED**.
+that `entities/{entity_id}` exists with `status == "Approved"` and
+`type == "charity"` (جمعية خيرية) or `type == "zakat_committee"` (لجان الزكاة)
+with the Admin SDK, and writes a pending record to
+`financial_donations`. Guests are rejected. Production Security Rules and
+payment-provider integration remain **NOT_DEFINED**.
 
 ## Testing
 

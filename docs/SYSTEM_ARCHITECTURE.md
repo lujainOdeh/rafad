@@ -76,7 +76,8 @@ outcomes must be checked in the Firebase project; they are not defined here.
 - Firebase Storage: **NOT_DEFINED**. `firebase_options.dart` contains a
   storage bucket identifier, but no `firebase_storage` dependency or API call.
 - Cloud Functions: **IMPLEMENTED**. `functions/src/index.ts` provides
-  authenticated `createDonation`; payment processing is **NOT_DEFINED**.
-  configuration exists.
+  authenticated `createDonation` for approved `charity` (جمعية خيرية) and
+  `zakat_committee` (لجان الزكاة) entities; payment processing is
+  **NOT_DEFINED**. configuration exists.
 - Security Rules: **NOT_DEFINED** in this repository. Do not treat the
   client-side authentication checks as authorization.
