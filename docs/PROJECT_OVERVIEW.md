@@ -11,9 +11,9 @@ that are not represented in source code are **NOT_DEFINED**.
 - **IMPLEMENTED** — use Firebase Authentication for identity.
 - **IMPLEMENTED** — use Cloud Firestore through Dart services.
 - **IN_PROGRESS** — provide inventory, entity, request, and profile flows;
-  service methods exist, but the corresponding screen files are currently
-  zero-byte placeholders and the application entry point opens registration
-  with a minimal home screen.
+  service methods exist, but the corresponding destination screen files are
+  currently zero-byte placeholders. The user home shell and navigation
+  surfaces are implemented, while destination workflows remain incomplete.
 - **NOT_DEFINED** — final product scope, operational workflows, and release
   acceptance criteria.
 
@@ -38,7 +38,7 @@ that are not represented in source code are **NOT_DEFINED**.
 | Entity registration, approval query, status update | IMPLEMENTED | `EntityService` |
 | Digital-license issue/query/validity check | IMPLEMENTED | `EntityService` |
 | Request create/query/status update | IMPLEMENTED | `RequestService` |
-| Arabic RTL home presentation | IMPLEMENTED | `lib/screens/home/user/home_screen.dart` uses `Directionality.rtl` |
+| Arabic RTL user home presentation | IMPLEMENTED | `lib/screens/home/user/home_screen.dart`, `home_components.dart`, and `home_drawer.dart` provide the responsive services home, drawer, search field, and bottom navigation using `Directionality.rtl` |
 | Firebase Storage uploads | NOT_DEFINED | No Storage SDK or service found |
 | Cloud Functions | IMPLEMENTED | `functions/src/index.ts` exports authenticated callable `createDonation`; payment processing remains NOT_DEFINED |
 | Production Security Rules | NOT_DEFINED | No rules files found |
