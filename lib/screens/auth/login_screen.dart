@@ -138,8 +138,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                 if (input.contains('@')) {
                                   return Validators.validateEmail(input);
                                 }
-                                if (input.length < 7)
+                                if (input.length < 7) {
                                   return 'أدخل رقم هاتف صحيح';
+                                }
                                 return null;
                               },
                             ),
