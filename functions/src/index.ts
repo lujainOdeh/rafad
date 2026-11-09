@@ -1,5 +1,10 @@
 import { getApps, initializeApp } from "firebase-admin/app";
-import { FieldValue, getFirestore, type Firestore } from "firebase-admin/firestore";
+import {
+  FieldValue,
+  getFirestore,
+  Timestamp,
+  type Firestore,
+} from "firebase-admin/firestore";
 import { onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { HttpsError, onCall, type CallableRequest } from "firebase-functions/v2/https";
 
@@ -21,6 +26,22 @@ type ReviewDeviceOfferPayload = {
   review_decision: "Approved" | "Rejected";
 };
 
+type ReviewDeviceRequestPayload = {
+  request_id: string;
+  review_decision: "Approved" | "Rejected";
+};
+
+type HandoverDetails = {
+  location: string;
+  date: string | Timestamp;
+  time: string;
+};
+
+type ArrangeDeviceHandoverPayload = {
+  request_id: string;
+  handover_details: HandoverDetails;
+};
+
 type DeviceStatusEvent = "Approved" | "Rejected" | "Published";
 
 function isValidDeviceStatusTransition(
@@ -35,11 +56,17 @@ function isValidDeviceStatusTransition(
 }
 
 function applicationError(
-  errorCode: "PERMISSION_DENIED" | "INVALID_STATE",
+  errorCode:
+    | "PERMISSION_DENIED"
+    | "UNAUTHORIZED_PARTICIPANT"
+    | "INVALID_STATE",
   message: string,
 ): HttpsError {
   return new HttpsError(
-    errorCode === "PERMISSION_DENIED" ? "permission-denied" : "failed-precondition",
+    errorCode === "PERMISSION_DENIED" ||
+      errorCode === "UNAUTHORIZED_PARTICIPANT"
+      ? "permission-denied"
+      : "failed-precondition",
     message,
     { applicationCode: errorCode, code: errorCode },
   );
@@ -121,6 +148,253 @@ export function validateReviewDeviceOfferPayload(
     item_id: itemId.trim(),
     review_decision: reviewDecision,
   };
+}
+
+export function validateReviewDeviceRequestPayload(
+  data: unknown,
+): ReviewDeviceRequestPayload {
+  const payload = data as Record<string, unknown> | null;
+  if (payload === null || typeof payload !== "object") {
+    throw new HttpsError("invalid-argument", "Review payload is required.");
+  }
+
+  const requestId = payload.request_id;
+  if (typeof requestId !== "string" || requestId.trim().length === 0) {
+    throw new HttpsError("invalid-argument", "request_id is required.");
+  }
+
+  const reviewDecision = payload.review_decision;
+  if (reviewDecision !== "Approved" && reviewDecision !== "Rejected") {
+    throw new HttpsError(
+      "invalid-argument",
+      "review_decision must be Approved or Rejected.",
+    );
+  }
+
+  return {
+    request_id: requestId.trim(),
+    review_decision: reviewDecision,
+  };
+}
+
+export async function reviewDeviceRequestHandler(
+  request: CallableRequest<unknown>,
+  database: Firestore = db,
+): Promise<{
+  request_id: string;
+  status: "Approved" | "Rejected";
+  message: string;
+}> {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Authentication is required.");
+  }
+
+  const review = validateReviewDeviceRequestPayload(request.data);
+  const requestRef = database.collection("requests").doc(review.request_id);
+
+  return database.runTransaction(async (transaction) => {
+    const requestSnapshot = await transaction.get(requestRef);
+    const requestData = requestSnapshot.data();
+
+    if (!requestSnapshot.exists || requestData?.status !== "Pending_Review") {
+      throw applicationError(
+        "INVALID_STATE",
+        "The borrow request is not pending review.",
+      );
+    }
+
+    const itemId = requestData.item_id;
+    if (typeof itemId !== "string" || itemId.trim().length === 0) {
+      throw applicationError(
+        "INVALID_STATE",
+        "The borrow request is not linked to an inventory item.",
+      );
+    }
+
+    const itemRef = database.collection("inventory").doc(itemId.trim());
+    const itemSnapshot = await transaction.get(itemRef);
+    const ownerId = itemSnapshot.data()?.owner_id;
+    if (
+      !itemSnapshot.exists ||
+      typeof ownerId !== "string" ||
+      ownerId !== request.auth?.uid
+    ) {
+      throw applicationError(
+        "PERMISSION_DENIED",
+        "Only the device owner can review this borrow request.",
+      );
+    }
+
+    transaction.update(requestRef, {
+      status: review.review_decision,
+      reviewed_by: request.auth.uid,
+      reviewed_at: FieldValue.serverTimestamp(),
+    });
+
+    return {
+      request_id: review.request_id,
+      status: review.review_decision,
+      message: "Borrow request review recorded successfully.",
+    };
+  });
+}
+
+export function validateArrangeDeviceHandoverPayload(
+  data: unknown,
+): ArrangeDeviceHandoverPayload {
+  const payload = data as Record<string, unknown> | null;
+  if (payload === null || typeof payload !== "object") {
+    throw new HttpsError("invalid-argument", "Handover payload is required.");
+  }
+
+  const requestId = payload.request_id;
+  if (typeof requestId !== "string" || requestId.trim().length === 0) {
+    throw new HttpsError("invalid-argument", "request_id is required.");
+  }
+
+  const details = payload.handover_details;
+  if (details === null || typeof details !== "object") {
+    throw new HttpsError(
+      "invalid-argument",
+      "handover_details is required.",
+    );
+  }
+
+  const handoverDetails = details as Record<string, unknown>;
+  const location = handoverDetails.location;
+  if (typeof location !== "string" || location.trim().length === 0) {
+    throw new HttpsError("invalid-argument", "location is required.");
+  }
+
+  const date = handoverDetails.date;
+  if (
+    !(
+      (typeof date === "string" && date.trim().length > 0) ||
+      date instanceof Timestamp
+    )
+  ) {
+    throw new HttpsError(
+      "invalid-argument",
+      "date must be a non-empty string or Firestore Timestamp.",
+    );
+  }
+
+  const normalizedDate =
+    typeof date === "string" ? date.trim() : date;
+
+  const time = handoverDetails.time;
+  if (typeof time !== "string" || time.trim().length === 0) {
+    throw new HttpsError("invalid-argument", "time is required.");
+  }
+
+  return {
+    request_id: requestId.trim(),
+    handover_details: {
+      location: location.trim(),
+      date: normalizedDate,
+      time: time.trim(),
+    },
+  };
+}
+
+export async function arrangeDeviceHandoverHandler(
+  request: CallableRequest<unknown>,
+  database: Firestore = db,
+): Promise<{
+  handover_id: string;
+  request_id: string;
+  status: "Scheduled";
+  message: string;
+}> {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Authentication is required.");
+  }
+
+  const arrangement = validateArrangeDeviceHandoverPayload(request.data);
+  const callerUid = request.auth.uid;
+  const requestRef = database.collection("requests").doc(arrangement.request_id);
+  const handoversQuery = database
+    .collection("handovers")
+    .where("request_id", "==", arrangement.request_id);
+
+  return database.runTransaction(async (transaction) => {
+    const requestSnapshot = await transaction.get(requestRef);
+    const existingHandovers = await transaction.get(handoversQuery);
+    const requestData = requestSnapshot.data();
+
+    if (!requestSnapshot.exists || requestData?.status !== "Approved") {
+      throw applicationError(
+        "INVALID_STATE",
+        "The borrow request is not approved for handover.",
+      );
+    }
+
+    if (existingHandovers.size > 0) {
+      throw applicationError(
+        "INVALID_STATE",
+        "The borrow request already has a handover arranged.",
+      );
+    }
+
+    const borrowerId = requestData.requester_id;
+    const itemId = requestData.item_id;
+    if (
+      typeof borrowerId !== "string" ||
+      borrowerId.trim().length === 0 ||
+      typeof itemId !== "string" ||
+      itemId.trim().length === 0
+    ) {
+      throw applicationError(
+        "INVALID_STATE",
+        "The approved request is missing participant or inventory data.",
+      );
+    }
+
+    const itemSnapshot = await transaction.get(
+      database.collection("inventory").doc(itemId.trim()),
+    );
+    const ownerId = itemSnapshot.data()?.owner_id;
+    if (
+      !itemSnapshot.exists ||
+      typeof ownerId !== "string" ||
+      ownerId.trim().length === 0
+    ) {
+      throw applicationError(
+        "UNAUTHORIZED_PARTICIPANT",
+        "The request inventory item has no verified owner.",
+      );
+    }
+
+    if (callerUid !== borrowerId && callerUid !== ownerId) {
+      throw new HttpsError(
+        "permission-denied",
+        "Only the borrower or device owner can arrange this handover.",
+        {
+          applicationCode: "UNAUTHORIZED_PARTICIPANT",
+          code: "UNAUTHORIZED_PARTICIPANT",
+        },
+      );
+    }
+
+    const handoverRef = database.collection("handovers").doc();
+    transaction.create(handoverRef, {
+      handover_id: handoverRef.id,
+      request_id: arrangement.request_id,
+      owner_id: ownerId,
+      borrower_id: borrowerId,
+      handover_details: arrangement.handover_details,
+      status: "Scheduled",
+      created_at: FieldValue.serverTimestamp(),
+    });
+    transaction.update(requestRef, { status: "Handover_Arranged" });
+
+    return {
+      handover_id: handoverRef.id,
+      request_id: arrangement.request_id,
+      status: "Scheduled",
+      message: "Device handover arranged and scheduled successfully.",
+    };
+  });
 }
 
 export async function reviewDeviceOfferHandler(
@@ -367,6 +641,14 @@ export const createDonation = onCall((request) =>
 
 export const reviewDeviceOffer = onCall((request) =>
   reviewDeviceOfferHandler(request),
+);
+
+export const reviewDeviceRequest = onCall((request) =>
+  reviewDeviceRequestHandler(request),
+);
+
+export const arrangeDeviceHandover = onCall((request) =>
+  arrangeDeviceHandoverHandler(request),
 );
 
 export const publishApprovedDevice = onDocumentUpdated(

@@ -84,25 +84,6 @@ rejects self-owned offers, requires `inventory/{item_id}.status` to be
 authorization failures use `permission-denied` with
 `details.applicationCode == "PERMISSION_DENIED"`.
 
-`publishApprovedDevice` is **IMPLEMENTED** as a Firestore document-update
-trigger. When inventory status changes to `Approved`, it transactionally
-rechecks the status and changes it to `Published`; it does not publish
-`Rejected` or other states. It returns a `Published` acknowledgment from the
-handler and treats repeated delivery for an already-published item as
-idempotent. Flutter clients observe the result from Firestore; they do not
-perform the privileged status update. The trigger does not add a separate
-authorization rule or modify Firestore Security Rules, which remain
-**NOT_DEFINED** in this repository.
-
-`notifyDeviceOwnerOnStatusChange` is **IMPLEMENTED** as a Firestore
-document-update trigger. It creates a `notifications/{notification_id}`
-document for the owner when inventory status changes to `Approved`,
-`Rejected`, or `Published`. The Firestore event ID is used as the document ID
-and idempotency key; repeat delivery is reported as
-`DUPLICATE_NOTIFICATION` without creating another document. This writes an
-in-app Firestore notification only; push delivery and user-facing notification
-screens remain **NOT_DEFINED**. It does not change inventory status.
-
 
 ## Testing
 

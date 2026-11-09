@@ -1,14 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { FieldValue, type Firestore } from "firebase-admin/firestore";
+import { FieldValue, Timestamp, type Firestore } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
 
 import {
+  arrangeDeviceHandoverHandler,
   createDonationHandler,
   notifyDeviceOwnerHandler,
   publishApprovedDeviceHandler,
+  reviewDeviceRequestHandler,
   reviewDeviceOfferHandler,
   validatePayload,
+  validateArrangeDeviceHandoverPayload,
+  validateReviewDeviceRequestPayload,
   validateReviewDeviceOfferPayload,
 } from "./index";
 
@@ -54,6 +58,98 @@ function mockReviewFirestore(
   return {
     database,
     getUpdate: () => updateData,
+  };
+}
+
+function mockReviewRequestFirestore(
+  requestData: Record<string, unknown> | undefined,
+  itemData: Record<string, unknown> | undefined,
+) {
+  let updateData: Record<string, unknown> | undefined;
+  const database = {
+    collection: (name: string) => ({
+      doc: () => ({ collection: name }),
+    }),
+    runTransaction: async (
+      callback: (transaction: {
+        get: (reference: { collection: string }) => Promise<{
+          exists: boolean;
+          data: () => Record<string, unknown> | undefined;
+        }>;
+        update: (_reference: unknown, data: Record<string, unknown>) => void;
+      }) => Promise<unknown>,
+    ) =>
+      callback({
+        get: async (reference) => ({
+          exists: reference.collection === "requests"
+            ? requestData !== undefined
+            : itemData !== undefined,
+          data: () =>
+            reference.collection === "requests" ? requestData : itemData,
+        }),
+        update: (_reference, data) => {
+          updateData = data;
+        },
+      }),
+  } as unknown as Firestore;
+
+  return { database, getUpdate: () => updateData };
+}
+
+function mockArrangeHandoverFirestore(
+  requestData: Record<string, unknown> | undefined,
+  itemData: Record<string, unknown> | undefined,
+  existingHandover = false,
+) {
+  let createdData: Record<string, unknown> | undefined;
+  let requestUpdate: Record<string, unknown> | undefined;
+  const database = {
+    collection: (name: string) => ({
+      doc: (id?: string) => ({
+        id: id ?? "handover-1",
+        collection: name,
+      }),
+      where: () => ({ collection: "handovers-query" }),
+    }),
+    runTransaction: async (
+      callback: (transaction: {
+        get: (reference: { collection: string }) => Promise<{
+          exists: boolean;
+          size?: number;
+          data: () => Record<string, unknown> | undefined;
+        }>;
+        create: (_reference: unknown, data: Record<string, unknown>) => void;
+        update: (_reference: unknown, data: Record<string, unknown>) => void;
+      }) => Promise<unknown>,
+    ) =>
+      callback({
+        get: async (reference) => ({
+          exists: reference.collection === "requests"
+            ? requestData !== undefined
+            : reference.collection === "handovers-query"
+              ? true
+              : itemData !== undefined,
+          size: reference.collection === "handovers-query"
+            ? (existingHandover ? 1 : 0)
+            : undefined,
+          data: () =>
+            reference.collection === "requests"
+              ? requestData
+              : itemData,
+        }),
+        create: (_reference, data) => {
+          createdData = data;
+        },
+        update: (_reference, data) => {
+          requestUpdate = data;
+        },
+      }),
+  } as unknown as Firestore;
+
+  return {
+    database,
+    getCreated: () => createdData,
+    getRequestUpdate: () => requestUpdate,
   };
 }
 
@@ -260,6 +356,242 @@ test("validates review device offer payload", () => {
       review_decision: "Approved",
     }),
     { item_id: "item-1", review_decision: "Approved" },
+  );
+});
+
+test("validates review device request payload", () => {
+  assert.deepEqual(
+    validateReviewDeviceRequestPayload({
+      request_id: "  request-1 ",
+      review_decision: "Approved",
+    }),
+    { request_id: "request-1", review_decision: "Approved" },
+  );
+});
+
+test("reviews a pending request for its device owner", async () => {
+  const mock = mockReviewRequestFirestore(
+    { status: "Pending_Review", item_id: "item-1" },
+    { owner_id: "owner-1" },
+  );
+
+  const response = await reviewDeviceRequestHandler(
+    {
+      data: { request_id: "request-1", review_decision: "Approved" },
+      auth: { uid: "owner-1" },
+    } as never,
+    mock.database,
+  );
+
+  assert.deepEqual(response, {
+    request_id: "request-1",
+    status: "Approved",
+    message: "Borrow request review recorded successfully.",
+  });
+  assert.deepEqual(mock.getUpdate(), {
+    status: "Approved",
+    reviewed_by: "owner-1",
+    reviewed_at: FieldValue.serverTimestamp(),
+  });
+});
+
+test("rejects a request that is not pending review", async () => {
+  await assert.rejects(
+    reviewDeviceRequestHandler(
+      {
+        data: { request_id: "request-1", review_decision: "Rejected" },
+        auth: { uid: "owner-1" },
+      } as never,
+      mockReviewRequestFirestore(
+        { status: "Approved", item_id: "item-1" },
+        { owner_id: "owner-1" },
+      ).database,
+    ),
+    (error: unknown) =>
+      error instanceof HttpsError &&
+      (error.details as { applicationCode?: string }).applicationCode ===
+        "INVALID_STATE",
+  );
+});
+
+test("rejects a request when the caller is not the device owner", async () => {
+  await assert.rejects(
+    reviewDeviceRequestHandler(
+      {
+        data: { request_id: "request-1", review_decision: "Rejected" },
+        auth: { uid: "other-user" },
+      } as never,
+      mockReviewRequestFirestore(
+        { status: "Pending_Review", item_id: "item-1" },
+        { owner_id: "owner-1" },
+      ).database,
+    ),
+    (error: unknown) =>
+      error instanceof HttpsError &&
+      (error.details as { applicationCode?: string }).applicationCode ===
+        "PERMISSION_DENIED",
+  );
+});
+
+test("validates handover details and preserves the date type", () => {
+  const date = Timestamp.fromDate(new Date("2026-12-01T00:00:00.000Z"));
+  assert.deepEqual(
+    validateArrangeDeviceHandoverPayload({
+      request_id: " request-1 ",
+      handover_details: {
+        location: " Main entrance ",
+        date,
+        time: " 10:30 ",
+      },
+    }),
+    {
+      request_id: "request-1",
+      handover_details: {
+        location: "Main entrance",
+        date,
+        time: "10:30",
+      },
+    },
+  );
+});
+
+test("arranges a handover for the borrower", async () => {
+  const mock = mockArrangeHandoverFirestore(
+    {
+      status: "Approved",
+      requester_id: "borrower-1",
+      item_id: "item-1",
+    },
+    { owner_id: "owner-1" },
+  );
+
+  const response = await arrangeDeviceHandoverHandler(
+    {
+      data: {
+        request_id: "request-1",
+        handover_details: {
+          location: "Main entrance",
+          date: "2026-12-01",
+          time: "10:30",
+        },
+      },
+      auth: { uid: "borrower-1" },
+    } as never,
+    mock.database,
+  );
+
+  assert.deepEqual(response, {
+    handover_id: "handover-1",
+    request_id: "request-1",
+    status: "Scheduled",
+    message: "Device handover arranged and scheduled successfully.",
+  });
+  assert.deepEqual(mock.getCreated(), {
+    handover_id: "handover-1",
+    request_id: "request-1",
+    owner_id: "owner-1",
+    borrower_id: "borrower-1",
+    handover_details: {
+      location: "Main entrance",
+      date: "2026-12-01",
+      time: "10:30",
+    },
+    status: "Scheduled",
+    created_at: FieldValue.serverTimestamp(),
+  });
+  assert.deepEqual(mock.getRequestUpdate(), {
+    status: "Handover_Arranged",
+  });
+});
+
+test("rejects an unauthorized handover participant", async () => {
+  await assert.rejects(
+    arrangeDeviceHandoverHandler(
+      {
+        data: {
+          request_id: "request-1",
+          handover_details: {
+            location: "Main entrance",
+            date: "2026-12-01",
+            time: "10:30",
+          },
+        },
+        auth: { uid: "other-user" },
+      } as never,
+      mockArrangeHandoverFirestore(
+        {
+          status: "Approved",
+          requester_id: "borrower-1",
+          item_id: "item-1",
+        },
+        { owner_id: "owner-1" },
+      ).database,
+    ),
+    (error: unknown) =>
+      error instanceof HttpsError &&
+      (error.details as { applicationCode?: string }).applicationCode ===
+        "UNAUTHORIZED_PARTICIPANT",
+  );
+});
+
+test("rejects a request with an invalid handover state", async () => {
+  await assert.rejects(
+    arrangeDeviceHandoverHandler(
+      {
+        data: {
+          request_id: "request-1",
+          handover_details: {
+            location: "Main entrance",
+            date: "2026-12-01",
+            time: "10:30",
+          },
+        },
+        auth: { uid: "borrower-1" },
+      } as never,
+      mockArrangeHandoverFirestore(
+        {
+          status: "Pending_Review",
+          requester_id: "borrower-1",
+          item_id: "item-1",
+        },
+        { owner_id: "owner-1" },
+      ).database,
+    ),
+    (error: unknown) =>
+      error instanceof HttpsError &&
+      (error.details as { applicationCode?: string }).applicationCode ===
+        "INVALID_STATE",
+  );
+});
+
+test("rejects a second handover for the same request", async () => {
+  await assert.rejects(
+    arrangeDeviceHandoverHandler(
+      {
+        data: {
+          request_id: "request-1",
+          handover_details: {
+            location: "Main entrance",
+            date: "2026-12-01",
+            time: "10:30",
+          },
+        },
+        auth: { uid: "borrower-1" },
+      } as never,
+      mockArrangeHandoverFirestore(
+        {
+          status: "Approved",
+          requester_id: "borrower-1",
+          item_id: "item-1",
+        },
+        { owner_id: "owner-1" },
+        true,
+      ).database,
+    ),
+    (error: unknown) =>
+      error instanceof HttpsError &&
+      (error.details as { applicationCode?: string }).applicationCode ===
+        "INVALID_STATE",
   );
 });
 
