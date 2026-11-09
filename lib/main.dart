@@ -6,6 +6,8 @@ import 'package:aoun/screens/splash_screen.dart';
 import 'package:aoun/screens/auth/login_screen.dart';
 import 'package:aoun/screens/auth/register_screen.dart';
 import 'package:aoun/screens/home/user/home_screen.dart';
+import 'package:aoun/screens/dashboard/charity_dashboard.dart';
+import 'package:aoun/screens/dashboard/zakat_dashboard.dart';
 
 import 'firebase/firebase_options.dart';
 
@@ -32,8 +34,12 @@ class RafadApp extends StatelessWidget {
         '/signup': (_) => const RegisterScreen(),
         '/register': (_) => const RegisterScreen(),
         '/home': (_) => const HomeScreen(),
+        '/charity-dashboard': (_) => const CharityDashboard(),
+        '/zakat-dashboard': (_) => const ZakatDashboard(),
       },
-      home: const SplashScreen(),
+        home: const SplashScreen(),
+       //home: const CharityDashboard(),   // لاختبار الجمعية
+       // home: const ZakatDashboard(),  // لاختبار لجنة الزكاة
     );
   }
 }
