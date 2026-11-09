@@ -83,6 +83,30 @@ transition only `Pending_Review` items. It writes `status` as `Approved` or
 `PERMISSION_DENIED`; invalid current state uses `INVALID_STATE` in the
 callable error details.
 
+**IMPLEMENTED — Approved device publishing:** the
+`publishApprovedDevice` Firestore trigger in `functions/src/index.ts` runs when
+an `inventory/{item_id}` document changes from a non-`Approved` status to
+`Approved`. It transactionally confirms the current status is still
+`Approved`, then updates only `status` to `Published`. It leaves `Rejected`
+and other non-approved devices unchanged; invalid state uses
+`INVALID_STATE`. Re-delivery after successful publication is idempotently
+acknowledged. The handler response is `{item_id, status: "Published", message:
+"Device published successfully."}`; the trigger itself is server-side, so
+clients observe publication through the Firestore document. No client-side
+publish permission or direct client write is added.
+
+**IMPLEMENTED — Device owner notifications:** the
+`notifyDeviceOwnerOnStatusChange` Firestore trigger listens for changes to
+`inventory/{item_id}` and creates a notification for the document's `owner_id`
+when its status changes to `Approved`, `Rejected`, or `Published`. The
+Firestore event ID is the notification document ID and idempotency key, so
+retries do not create duplicate documents; repeated delivery returns
+`DUPLICATE_NOTIFICATION`. The notification records `notification_id`,
+`recipient_uid`, `title_body`, `event_id`, `item_id`, `status_event_type`,
+`is_read: false`, `delivery_status: "Sent"`, and `created_at`. The operation
+does not modify device status. This writes a notification record in Firestore;
+push delivery and user-facing notification screens are **NOT_DEFINED**.
+
 
 ## Active collection: `entities`
 
@@ -123,11 +147,24 @@ Fields: `donor_id` (Auth UID), `entity_id`, `amount`, `currency` (`JOD`),
 (server timestamp). Client-supplied `donor_id`, status, and timestamp values
 are ignored. Payment processing and Security Rules are **NOT_DEFINED**.
 
+## Active collection: `notifications`
+
+**Purpose/status:** **IMPLEMENTED** notification documents created by
+`notifyDeviceOwnerOnStatusChange` in `functions/src/index.ts`. The document ID
+is the Firestore event ID and acts as the idempotency key.
+
+Fields: `notification_id`, `recipient_uid`, `title_body`, `event_id`,
+`item_id`, `status_event_type`, `is_read`, `delivery_status`, and `created_at`.
+Status events include `Approved`, `Rejected`, and `Published`. Duplicate event
+delivery is blocked and reported as `DUPLICATE_NOTIFICATION`. Notifications
+are stored in Firestore; push delivery and notification read/update services
+are **NOT_DEFINED**.
+
 ## Model-only or test-referenced schemas
 
 The following models define serialization fields but have no corresponding
-runtime service in this repository: `loans`, `handovers`, audit logs,
-notifications, reports, conversations, and messages.
+runtime service in this repository: `loans`, `handovers`, audit logs, reports,
+conversations, and messages.
 `chat_model.dart`, `device_model.dart`, and `message_model.dart` are currently
 zero-byte placeholders and define no fields. These are **NOT_DEFINED** as
 deployed collections. `DatabaseTester` references `loans` only for a manual

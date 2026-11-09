@@ -21,7 +21,8 @@ flowchart TD
 
 There is no repository layer, application-wide state-management package,
 Storage client. The `functions/` directory contains the TypeScript callable
-Function source for trusted donation creation.
+Function and Firestore trigger source for trusted donation and inventory
+state transitions, plus idempotent device-owner notifications.
 
 ## Startup and authentication flow
 
@@ -77,7 +78,9 @@ outcomes must be checked in the Firebase project; they are not defined here.
   storage bucket identifier, but no `firebase_storage` dependency or API call.
 - Cloud Functions: **IMPLEMENTED**. `functions/src/index.ts` provides
   authenticated `createDonation` for approved `charity` (جمعية خيرية) and
-  `zakat_committee` (لجان الزكاة) entities; payment processing is
-  **NOT_DEFINED**. configuration exists.
+  `zakat_committee` (لجان الزكاة) entities, authenticated device review, and
+  automatic publication of inventory after approval and owner notification
+  for approval, rejection, and publication events; payment processing is
+  **NOT_DEFINED**. Configuration exists.
 - Security Rules: **NOT_DEFINED** in this repository. Do not treat the
   client-side authentication checks as authorization.

@@ -16,8 +16,10 @@ finished product.
 - Cairo and Inter font assets
 
 Firebase Storage and a custom backend are not implemented in this repository.
-The `functions/` directory contains a TypeScript Firebase callable Function
-(`createDonation`) for authenticated donation creation.
+The `functions/` directory contains TypeScript Firebase Functions for
+authenticated donation creation and device-offer review, plus automatic
+publication of approved inventory items and idempotent notifications to device
+owners on status changes.
 
 ## Repository map
 
