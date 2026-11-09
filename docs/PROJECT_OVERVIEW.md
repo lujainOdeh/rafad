@@ -40,9 +40,10 @@ that are not represented in source code are **NOT_DEFINED**.
 | Request create/query/status update | IMPLEMENTED | `RequestService` |
 | Arabic RTL user home presentation | IMPLEMENTED | `lib/screens/home/user/home_screen.dart`, `home_components.dart`, and `home_drawer.dart` provide the responsive services home, drawer, search field, and bottom navigation using `Directionality.rtl` |
 | Firebase Storage uploads | NOT_DEFINED | No Storage SDK or service found |
-| Cloud Functions | IMPLEMENTED | `functions/src/index.ts` exports authenticated callable `createDonation` for approved `charity` (جمعية خيرية) and `zakat_committee` (لجان الزكاة) entities; payment processing remains NOT_DEFINED |
+| Device offer review, publication, and owner notifications | IMPLEMENTED | `reviewDeviceOffer` reviews pending offers; `publishApprovedDevice` publishes approved inventory; `notifyDeviceOwnerOnStatusChange` creates idempotent owner notifications for approval, rejection, and publication in `functions/src/index.ts` |
+| Cloud Functions | IMPLEMENTED | `functions/src/index.ts` exports authenticated callables for donation creation and device review, plus automatic publication and owner-notification triggers; payment processing remains NOT_DEFINED |
 | Production Security Rules | NOT_DEFINED | No rules files found |
-| Completed chat, loans, reports, notifications, audit workflows | NOT_DEFINED | Runtime services are absent; several related model files are declarations or zero-byte placeholders |
+| Completed chat, loans, reports, audit workflows, and notification screens | NOT_DEFINED | Runtime services or UI flows for these areas are absent or incomplete; status-change notification documents are implemented by Cloud Functions |
 
 ## Functional requirements
 

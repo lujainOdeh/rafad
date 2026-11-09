@@ -1,5 +1,6 @@
 import { getApps, initializeApp } from "firebase-admin/app";
 import { FieldValue, getFirestore, type Firestore } from "firebase-admin/firestore";
+import { onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { HttpsError, onCall, type CallableRequest } from "firebase-functions/v2/https";
 
 if (getApps().length === 0) {
@@ -19,6 +20,19 @@ type ReviewDeviceOfferPayload = {
   item_id: string;
   review_decision: "Approved" | "Rejected";
 };
+
+type DeviceStatusEvent = "Approved" | "Rejected" | "Published";
+
+function isValidDeviceStatusTransition(
+  previousStatus: string,
+  status: string,
+): status is DeviceStatusEvent {
+  return (
+    (previousStatus === "Pending_Review" &&
+      (status === "Approved" || status === "Rejected")) ||
+    (previousStatus === "Approved" && status === "Published")
+  );
+}
 
 function applicationError(
   errorCode: "PERMISSION_DENIED" | "INVALID_STATE",
@@ -175,6 +189,124 @@ export async function reviewDeviceOfferHandler(
   };
 }
 
+export async function publishApprovedDeviceHandler(
+  itemId: string,
+  database: Firestore = db,
+): Promise<{
+  item_id: string;
+  status: "Published";
+  message: string;
+}> {
+  const normalizedItemId = itemId.trim();
+  if (normalizedItemId.length === 0) {
+    throw new HttpsError("invalid-argument", "item_id is required.");
+  }
+
+  const itemRef = database.collection("inventory").doc(normalizedItemId);
+  return database.runTransaction(async (transaction) => {
+    const itemSnapshot = await transaction.get(itemRef);
+    const currentStatus = itemSnapshot.data()?.status;
+
+    if (currentStatus === "Published") {
+      return {
+        item_id: normalizedItemId,
+        status: "Published",
+        message: "Device published successfully.",
+      };
+    }
+
+    if (!itemSnapshot.exists || currentStatus !== "Approved") {
+      throw applicationError(
+        "INVALID_STATE",
+        "Only an Approved device can be published.",
+      );
+    }
+
+    transaction.update(itemRef, { status: "Published" });
+
+    return {
+      item_id: normalizedItemId,
+      status: "Published",
+      message: "Device published successfully.",
+    };
+  });
+}
+
+export async function notifyDeviceOwnerHandler(
+  eventId: string,
+  itemId: string,
+  previousStatus: string,
+  status: string,
+  ownerId: unknown,
+  database: Firestore = db,
+): Promise<{
+  notification_id: string;
+  recipient_uid: string;
+  status_event_type: DeviceStatusEvent;
+  code?: "DUPLICATE_NOTIFICATION";
+  message: string;
+}> {
+  const normalizedEventId = eventId.trim();
+  const normalizedItemId = itemId.trim();
+
+  if (
+    normalizedEventId.length === 0 ||
+    normalizedItemId.length === 0 ||
+    typeof ownerId !== "string" ||
+    ownerId.trim().length === 0
+  ) {
+    throw new HttpsError(
+      "invalid-argument",
+      "A valid event ID, item ID, and device owner are required.",
+    );
+  }
+
+  if (!isValidDeviceStatusTransition(previousStatus, status)) {
+    throw applicationError(
+      "INVALID_STATE",
+      "A valid device status change event is required.",
+    );
+  }
+
+  const statusEventType = status;
+  const notificationRef = database
+    .collection("notifications")
+    .doc(normalizedEventId);
+  const ownerUid = ownerId.trim();
+
+  return database.runTransaction(async (transaction) => {
+    const notificationSnapshot = await transaction.get(notificationRef);
+    if (notificationSnapshot.exists) {
+      return {
+        notification_id: normalizedEventId,
+        recipient_uid: ownerUid,
+        status_event_type: statusEventType,
+        code: "DUPLICATE_NOTIFICATION",
+        message: "Notification already sent for this status event.",
+      };
+    }
+
+    transaction.create(notificationRef, {
+      notification_id: normalizedEventId,
+      recipient_uid: ownerUid,
+      title_body: `Your device offer status is ${status}.`,
+      event_id: normalizedEventId,
+      item_id: normalizedItemId,
+      status_event_type: statusEventType,
+      is_read: false,
+      delivery_status: "Sent",
+      created_at: FieldValue.serverTimestamp(),
+    });
+
+    return {
+      notification_id: normalizedEventId,
+      recipient_uid: ownerUid,
+      status_event_type: statusEventType,
+      message: "Device owner notification sent.",
+    };
+  });
+}
+
 export async function createDonationHandler(
   request: CallableRequest<unknown>,
   database: Firestore = db,
@@ -235,4 +367,44 @@ export const createDonation = onCall((request) =>
 
 export const reviewDeviceOffer = onCall((request) =>
   reviewDeviceOfferHandler(request),
+);
+
+export const publishApprovedDevice = onDocumentUpdated(
+  "inventory/{itemId}",
+  (event) => {
+    const change = event.data;
+    if (
+      !change ||
+      change.before.data().status === "Approved" ||
+      change.after.data().status !== "Approved"
+    ) {
+      return;
+    }
+
+    return publishApprovedDeviceHandler(event.params.itemId);
+  },
+);
+
+export const notifyDeviceOwnerOnStatusChange = onDocumentUpdated(
+  "inventory/{itemId}",
+  (event) => {
+    const change = event.data;
+    if (!change) {
+      return;
+    }
+
+    const previousStatus = change.before.data().status;
+    const status = change.after.data().status;
+    if (!isValidDeviceStatusTransition(previousStatus, status)) {
+      return;
+    }
+
+    return notifyDeviceOwnerHandler(
+      event.id,
+      event.params.itemId,
+      previousStatus,
+      status,
+      change.after.data().owner_id,
+    );
+  },
 );

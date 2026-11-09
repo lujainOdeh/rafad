@@ -5,6 +5,8 @@ import { HttpsError } from "firebase-functions/v2/https";
 
 import {
   createDonationHandler,
+  notifyDeviceOwnerHandler,
+  publishApprovedDeviceHandler,
   reviewDeviceOfferHandler,
   validatePayload,
   validateReviewDeviceOfferPayload,
@@ -52,6 +54,72 @@ function mockReviewFirestore(
   return {
     database,
     getUpdate: () => updateData,
+  };
+}
+
+function mockPublishFirestore(
+  status: unknown,
+  itemExists = true,
+) {
+  let currentStatus = status;
+  let updateData: Record<string, unknown> | undefined;
+
+  const database = {
+    collection: () => ({
+      doc: () => ({}),
+    }),
+    runTransaction: async (
+      callback: (transaction: {
+        get: () => Promise<{
+          exists: boolean;
+          data: () => Record<string, unknown> | undefined;
+        }>;
+        update: (_reference: unknown, data: Record<string, unknown>) => void;
+      }) => Promise<unknown>,
+    ) =>
+      callback({
+        get: async () => ({
+          exists: itemExists,
+          data: () => ({ status: currentStatus }),
+        }),
+        update: (_reference, data) => {
+          updateData = data;
+          currentStatus = data.status;
+        },
+      }),
+  } as unknown as Firestore;
+
+  return {
+    database,
+    getStatus: () => currentStatus,
+    getUpdate: () => updateData,
+  };
+}
+
+function mockNotificationFirestore(existingNotification = false) {
+  let createdNotification: Record<string, unknown> | undefined;
+
+  const database = {
+    collection: () => ({
+      doc: (id: string) => ({ id }),
+    }),
+    runTransaction: async (
+      callback: (transaction: {
+        get: () => Promise<{ exists: boolean }>;
+        create: (_reference: { id: string }, data: Record<string, unknown>) => void;
+      }) => Promise<unknown>,
+    ) =>
+      callback({
+        get: async () => ({ exists: existingNotification }),
+        create: (_reference, data) => {
+          createdNotification = data;
+        },
+      }),
+  } as unknown as Firestore;
+
+  return {
+    database,
+    getCreatedNotification: () => createdNotification,
   };
 }
 
@@ -276,4 +344,156 @@ test("rejects an offer that is not pending review", async () => {
       (error.details as { applicationCode?: string }).applicationCode ===
         "INVALID_STATE",
   );
+});
+
+test("publishes an approved device and returns an acknowledgment", async () => {
+  const mock = mockPublishFirestore("Approved");
+
+  const response = await publishApprovedDeviceHandler(
+    "  item-1 ",
+    mock.database,
+  );
+
+  assert.deepEqual(response, {
+    item_id: "item-1",
+    status: "Published",
+    message: "Device published successfully.",
+  });
+  assert.equal(mock.getStatus(), "Published");
+  assert.deepEqual(mock.getUpdate(), { status: "Published" });
+});
+
+test("does not publish rejected or pending devices", async (t) => {
+  for (const status of ["Rejected", "Pending_Review"]) {
+    await t.test(status, async () => {
+      const mock = mockPublishFirestore(status);
+
+      await assert.rejects(
+        publishApprovedDeviceHandler("item-1", mock.database),
+        (error: unknown) =>
+          error instanceof HttpsError &&
+          error.code === "failed-precondition" &&
+          (error.details as { applicationCode?: string }).applicationCode ===
+            "INVALID_STATE",
+      );
+      assert.equal(mock.getStatus(), status);
+      assert.equal(mock.getUpdate(), undefined);
+    });
+  }
+});
+
+test("does not publish a missing device", async () => {
+  const mock = mockPublishFirestore(undefined, false);
+
+  await assert.rejects(
+    publishApprovedDeviceHandler("missing", mock.database),
+    (error: unknown) =>
+      error instanceof HttpsError &&
+      (error.details as { applicationCode?: string }).applicationCode ===
+        "INVALID_STATE",
+  );
+  assert.equal(mock.getUpdate(), undefined);
+});
+
+test("acknowledges an already published device without another write", async () => {
+  const mock = mockPublishFirestore("Published");
+
+  const response = await publishApprovedDeviceHandler(
+    "item-1",
+    mock.database,
+  );
+
+  assert.equal(response.status, "Published");
+  assert.equal(mock.getUpdate(), undefined);
+});
+
+test("sends an owner notification for a status event", async () => {
+  const mock = mockNotificationFirestore();
+
+  const response = await notifyDeviceOwnerHandler(
+    "event-1",
+    "item-1",
+    "Pending_Review",
+    "Approved",
+    "owner-1",
+    mock.database,
+  );
+
+  assert.deepEqual(response, {
+    notification_id: "event-1",
+    recipient_uid: "owner-1",
+    status_event_type: "Approved",
+    message: "Device owner notification sent.",
+  });
+  assert.deepEqual(mock.getCreatedNotification(), {
+    notification_id: "event-1",
+    recipient_uid: "owner-1",
+    title_body: "Your device offer status is Approved.",
+    event_id: "event-1",
+    item_id: "item-1",
+    status_event_type: "Approved",
+    is_read: false,
+    delivery_status: "Sent",
+    created_at: FieldValue.serverTimestamp(),
+  });
+});
+
+test("notifies for rejection and publication status changes", async (t) => {
+  for (const [previousStatus, status] of [
+    ["Pending_Review", "Rejected"],
+    ["Approved", "Published"],
+  ]) {
+    await t.test(status, async () => {
+      const mock = mockNotificationFirestore();
+
+      const response = await notifyDeviceOwnerHandler(
+        `event-${status}`,
+        "item-1",
+        previousStatus,
+        status,
+        "owner-1",
+        mock.database,
+      );
+
+      assert.equal(response.status_event_type, status);
+      assert.equal(mock.getCreatedNotification()?.status_event_type, status);
+    });
+  }
+});
+
+test("does not create another notification for a repeated event", async () => {
+  const mock = mockNotificationFirestore(true);
+
+  const response = await notifyDeviceOwnerHandler(
+    "event-1",
+    "item-1",
+    "Pending_Review",
+    "Approved",
+    "owner-1",
+    mock.database,
+  );
+
+  assert.equal(response.code, "DUPLICATE_NOTIFICATION");
+  assert.equal(mock.getCreatedNotification(), undefined);
+});
+
+test("rejects invalid notification status events", async () => {
+  const mock = mockNotificationFirestore();
+
+  await assert.rejects(
+    notifyDeviceOwnerHandler(
+      "event-1",
+      "item-1",
+      "Published",
+      "Rejected",
+      "owner-1",
+      mock.database,
+    ),
+    (error: unknown) =>
+      error instanceof HttpsError &&
+      error.code === "failed-precondition" &&
+      (error.details as { applicationCode?: string }).applicationCode ===
+        "INVALID_STATE",
+  );
+  assert.equal(mock.getCreatedNotification(), undefined);
 });
