@@ -7,7 +7,8 @@
   "main": "lib/index.js",
   "scripts": {
     "build": "tsc",
-    "test": "npm run build && node --test lib/index.test.js"
+    "test": "npm run build && node --test lib/index.test.js",
+    "bootstrap-admin": "node bootstrapAdmin.js"
   },
   "dependencies": {
     "firebase-admin": "^13.6.0",

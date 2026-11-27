@@ -432,10 +432,12 @@ export async function reviewDeviceOfferHandler(
   const itemRef = database.collection("inventory").doc(review.item_id);
   const itemSnapshot = await itemRef.get();
   const itemData = itemSnapshot.data();
+  const publicationStatus =
+    itemData?.publication_status ?? itemData?.status;
 
   if (
     !itemSnapshot.exists ||
-    itemData?.status !== "Pending_Review"
+    publicationStatus !== "Pending_Review"
   ) {
     throw applicationError(
       "INVALID_STATE",
@@ -443,18 +445,23 @@ export async function reviewDeviceOfferHandler(
     );
   }
 
-  if (itemData.owner_id === request.auth.uid) {
+  if (itemData?.owner_id === request.auth.uid) {
     throw applicationError(
       "PERMISSION_DENIED",
       "An Admin cannot review their own device offer.",
     );
   }
 
-  await itemRef.update({
+  const updateData: Record<string, unknown> = {
     status: review.review_decision,
     reviewed_by: request.auth.uid,
     reviewed_at: FieldValue.serverTimestamp(),
-  });
+  };
+  if (itemData?.publication_status !== undefined) {
+    updateData.publication_status = review.review_decision;
+    updateData.inventory_status = "Unavailable_Pending";
+  }
+  await itemRef.update(updateData);
 
   return {
     item_id: review.item_id,
@@ -657,8 +664,8 @@ export const publishApprovedDevice = onDocumentUpdated(
     const change = event.data;
     if (
       !change ||
-      change.before.data().status === "Approved" ||
-      change.after.data().status !== "Approved"
+      (change.before.data().publication_status ?? change.before.data().status) === "Approved" ||
+      (change.after.data().publication_status ?? change.after.data().status) !== "Approved"
     ) {
       return;
     }
@@ -675,8 +682,10 @@ export const notifyDeviceOwnerOnStatusChange = onDocumentUpdated(
       return;
     }
 
-    const previousStatus = change.before.data().status;
-    const status = change.after.data().status;
+    const previousStatus =
+      change.before.data().publication_status ?? change.before.data().status;
+    const status =
+      change.after.data().publication_status ?? change.after.data().status;
     if (!isValidDeviceStatusTransition(previousStatus, status)) {
       return;
     }
@@ -690,3 +699,28 @@ export const notifyDeviceOwnerOnStatusChange = onDocumentUpdated(
     );
   },
 );
+
+export {
+  registerUser,
+  registerEntity,
+  verifyEntityLicense,
+  reviewEntityRegistration,
+  loadHomeContent,
+  searchDevices,
+  filterDevices,
+  getDeviceDetails,
+  createDeviceOffer,
+  createRequest,
+  submitRequest,
+  reviewBeneficiaryRequest,
+  confirmDeviceHandover,
+  completeDeviceReturn,
+  viewDonationHistory,
+  openChat,
+  sendChatMessage,
+  viewNotifications,
+  markNotificationAsRead,
+  suspendUser,
+  handleReport,
+  returnReminder,
+} from "./operations";

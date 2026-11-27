@@ -1,0 +1,128 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() && (
+        request.auth.token.admin == true ||
+        request.auth.token.roles != null &&
+        'admin' in request.auth.token.roles
+      );
+    }
+
+    function ownsUser(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    match /users/{uid} {
+      allow read: if ownsUser(uid) || isAdmin();
+      allow create: if false;
+      allow update: if ownsUser(uid)
+        && !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['roles', 'status', 'account_status', 'suspended_by', 'suspended_at', 'suspension_reason']);
+      allow delete: if false;
+    }
+
+    match /entities/{entityId} {
+      allow read: if signedIn();
+      allow create, update, delete: if false;
+    }
+
+    match /digital_licenses/{licenseId} {
+      allow read: if signedIn();
+      allow create, update, delete: if false;
+    }
+
+    match /inventory/{itemId} {
+      allow read: if signedIn() && (
+        resource.data.publication_status == 'Published' ||
+        resource.data.owner_id == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if signedIn()
+        && request.resource.data.owner_id == request.auth.uid
+        && request.resource.data.publication_status == 'Pending_Review'
+        && request.resource.data.inventory_status == 'Unavailable_Pending';
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /financial_donations/{donationId} {
+      allow read: if signedIn() && (
+        resource.data.donor_id == request.auth.uid ||
+        isAdmin()
+      );
+      allow create, update, delete: if false;
+    }
+
+    match /requests/{requestId} {
+      allow read: if signedIn() && (
+        resource.data.requester_id == request.auth.uid ||
+        isAdmin()
+      );
+      allow create, update, delete: if false;
+    }
+
+    match /handovers/{handoverId} {
+      allow read: if signedIn() && (
+        resource.data.owner_id == request.auth.uid ||
+        resource.data.borrower_id == request.auth.uid ||
+        isAdmin()
+      );
+      allow create, update, delete: if false;
+    }
+
+    match /loans/{loanId} {
+      allow read: if signedIn() && (
+        resource.data.owner_id == request.auth.uid ||
+        resource.data.borrower_id == request.auth.uid ||
+        isAdmin()
+      );
+      allow create, update, delete: if false;
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if signedIn() && (
+        resource.data.recipient_id == request.auth.uid ||
+        resource.data.recipient_uid == request.auth.uid
+      );
+      allow update: if signedIn()
+        && (
+          resource.data.recipient_id == request.auth.uid ||
+          resource.data.recipient_uid == request.auth.uid
+        )
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'is_read', 'read_at']);
+      allow create, delete: if false;
+    }
+
+    match /audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /conversations/{conversationId} {
+      allow read: if signedIn() && request.auth.uid in resource.data.participants;
+      allow create, update, delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if signedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants;
+        allow create, update, delete: if false;
+      }
+    }
+
+    match /reports/{reportId} {
+      allow read: if isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.reporter_id == request.auth.uid
+        && request.resource.data.status == 'Open';
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+  }
+}

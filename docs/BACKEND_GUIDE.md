@@ -55,12 +55,12 @@ No `firebase_storage` package, upload code, or Storage Rules file is present.
 The bucket value in generated Firebase options is configuration metadata, not
 proof that application uploads are implemented.
 
-## Security Rules — NOT_DEFINED
+## Security Rules — IN_PROGRESS
 
-No `firestore.rules` or `storage.rules` file is present. The manual
-`DatabaseTester` expects another user's role update to be rejected, but that
-test has not been run as a verified emulator/project result. Do not describe
-the deployed rules as secure until their source and tests are available.
+`firestore.rules` and `firestore.indexes.json` are now present in the repository,
+and Firebase emulator configuration is in `firebase.json`. Production deployment
+is **NOT_DEFINED** until emulator tests pass and the rules are explicitly
+approved. No `storage.rules` file or Storage implementation is present.
 
 ## Error handling and trusted logic
 
@@ -98,6 +98,28 @@ client-side checks do not replace Security Rules; server-enforced
 authorization is **NOT_DEFINED**. The separately implemented
 `arrangeDeviceHandoverHandler` Cloud Function still handles only the borrow
 request path.
+
+## BO implementation status
+
+The TypeScript backend now contains modular handlers for registration, entity
+review, inventory search/filter/details, device offers, request submission,
+beneficiary review, mutual handover confirmation, loan return, chat,
+notifications, suspension, report moderation, and return reminders. Full status
+for all 54 BO operations is **IN_PROGRESS** until emulator and Security Rules
+tests cover every transaction and consolidated delegation.
+
+- Canonical inventory fields: `publication_status`, `inventory_status`.
+- Canonical notifications: `recipient_id`, `read`, `read_at`,
+  `idempotency_key`.
+- Synchronized user fields: `status` and `account_status`.
+- Entity enums: `Charity` and `Zakat_Committee`.
+- Zakat license field: `license_expiry_date`.
+- Conversation key: `request_id`.
+- Reports: top-level `reports/{report_id}`.
+
+FCM notification delivery is best-effort; a notification record is the
+authoritative idempotent database outbox entry. Payment processing remains
+**PLANNED** for the future.
 
 
 ## Testing
