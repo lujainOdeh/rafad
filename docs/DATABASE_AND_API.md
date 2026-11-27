@@ -41,6 +41,47 @@ Operations: create with `set`; query by `requester_id` or
 write `reviewed_by` during status updates. Read/write permissions and valid
 status transitions are **NOT_DEFINED**.
 
+**IMPLEMENTED — BO-21 handover arrangement:** `DeviceService` requires
+`requests/{request_id}.status == "Approved"`, a supported `request_type`
+(`Borrow`, `Donation`, or `Need`), a linked inventory item, recipient, and
+non-empty location/date/time details. The current user must match the item
+owner, the managing entity's `created_by_uid` when present, or the request
+recipient. It creates or updates the single matching
+`handovers/{handover_id}` record and advances the request to
+`Handover_Arranged` in one transaction. Re-arrangement clears prior
+confirmations so an earlier schedule cannot authorize a changed schedule.
+
+**IMPLEMENTED — BO-22 handover confirmation:** The request must remain
+`Handover_Arranged`, and the scheduled handover details and participants must
+match the request and inventory item. The item must be available (`Available`
+or `In_Entity_Stock`; `Published` is accepted only as the existing legacy
+`status` value when `inventory_status` is absent). An active-loan query is
+checked before the transaction; the transaction rechecks and updates the item
+document, so concurrent transfers contend on the same inventory record.
+Custodian and recipient confirmations are stored in
+`handovers/{handover_id}.handover_confirmations`.
+
+For `Borrow`, after both parties confirm, one transaction creates an active
+`loans/{loan_id}` record, marks inventory `Lent_Out`, updates the request to
+`Active`, and completes the handover. The loan's `start_date` uses client time
+and `due_date` is the start plus the positive `lending_duration` in days. For
+`Donation` or `Need`, the same transaction marks inventory `Donated`, marks
+the request `Completed`, and completes the handover without creating a loan.
+Inventory transitions write both the existing app field `status` and
+`inventory_status`; other inventory services continue to read `status`.
+
+**IMPLEMENTED — BO-23 return:** The loan must exist in `Active` status, both
+participants must match the loan/request/item, and each must submit a
+non-empty proof string. The first confirmation and proof are stored in
+`loans/{loan_id}.return_confirmations` and
+`return_confirmation_proofs`; after both parties confirm, one transaction
+completes the loan with `returned_at`, restores inventory to `In_Entity_Stock`
+when `managing_entity_id` is present or `Available` for an individually
+managed item, and completes the request.
+
+These are client-side checks and direct Firestore writes. No Security Rules
+file is present, so production authorization remains **NOT_DEFINED**.
+
 ## Active collection: `inventory`
 
 **Purpose/status:** **IMPLEMENTED** equipment/device offers and available
@@ -126,13 +167,18 @@ are ignored. Payment processing and Security Rules are **NOT_DEFINED**.
 ## Model-only or test-referenced schemas
 
 The following models define serialization fields but have no corresponding
-runtime service in this repository: `loans`, `handovers`, audit logs,
-notifications, reports, conversations, and messages.
+runtime service in this repository: audit logs, notifications, reports,
+conversations, and messages.
 `chat_model.dart`, `device_model.dart`, and `message_model.dart` are currently
 zero-byte placeholders and define no fields. These are **NOT_DEFINED** as
-deployed collections. `DatabaseTester` references `loans` only for a manual
-transaction test. Do not create these collections or infer permissions
-without approved requirements and Rules.
+deployed collections.
+
+`loans` and `handovers` are written by `DeviceService` as described above.
+`arrangeDeviceHandoverHandler` in `functions/src/index.ts` is an additional
+borrow-only arrangement handler. Handover documents include `handover_id`,
+`request_id`, `owner_id`, `custodian_ids`, `borrower_id`, `handover_details`,
+`handover_confirmations`, and `status`. Production permissions for these
+collections remain **NOT_DEFINED**.
 
 ## Mapping and timestamps
 

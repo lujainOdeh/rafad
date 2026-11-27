@@ -35,6 +35,7 @@ that are not represented in source code are **NOT_DEFINED**.
 | Auth-state stream exposure | IMPLEMENTED | `AuthService.userStatus`; no app-level listener is wired in `main.dart` |
 | User profile read/update | IMPLEMENTED | `lib/services/user_service.dart`, `UserModel` |
 | Inventory create/search/filter/detail/status operations | IMPLEMENTED | `InventoryService`, `DeviceService`, `EquipmentService`; UI screens are placeholders |
+| Device handover arrangement, borrow/donation transfer, and return | IMPLEMENTED | `DeviceService` transaction methods; UI is not wired and server-side authorization is NOT_DEFINED |
 | Entity registration, approval query, status update | IMPLEMENTED | `EntityService` |
 | Digital-license issue/query/validity check | IMPLEMENTED | `EntityService` |
 | Request create/query/status update | IMPLEMENTED | `RequestService` |
@@ -43,7 +44,7 @@ that are not represented in source code are **NOT_DEFINED**.
 | Device offer review, publication, and owner notifications | IMPLEMENTED | `reviewDeviceOffer` reviews pending offers; `publishApprovedDevice` publishes approved inventory; `notifyDeviceOwnerOnStatusChange` creates idempotent owner notifications for approval, rejection, and publication in `functions/src/index.ts` |
 | Cloud Functions | IMPLEMENTED | `functions/src/index.ts` exports authenticated callables for donation creation and device review, plus automatic publication and owner-notification triggers; payment processing remains NOT_DEFINED |
 | Production Security Rules | NOT_DEFINED | No rules files found |
-| Completed chat, loans, reports, audit workflows, and notification screens | NOT_DEFINED | Runtime services or UI flows for these areas are absent or incomplete; status-change notification documents are implemented by Cloud Functions |
+| Completed chat, reports, audit workflows, and notification screens | NOT_DEFINED | Runtime services or UI flows for these areas are absent or incomplete; status-change notification documents are implemented by Cloud Functions |
 
 ## Functional requirements
 

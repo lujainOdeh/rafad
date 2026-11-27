@@ -36,8 +36,10 @@ fields such as `roles` or `account_status`.
   lists/searches/filters available inventory, loads a device plus its approved
   managing entity, and updates status.
 - `DeviceService`: map-based inventory stream/search/filter service and device
-  offer creation. The method returns the created document ID; its UI success
-  response is not wired.
+  offer creation, plus device handover arrangement, lending/donation
+  confirmation, and return confirmation. Both the custodian and recipient
+  confirm before transfer; the borrower and custodian confirm before return.
+  The UI for these flows is not wired.
 - `EquipmentService`: alternate typed inventory create/read/update/status
   service.
 - `EntityService`: creates/reads/queries/updates entities and issues or
@@ -83,6 +85,19 @@ rejects self-owned offers, requires `inventory/{item_id}.status` to be
 `failed-precondition` with `details.applicationCode == "INVALID_STATE"`;
 authorization failures use `permission-denied` with
 `details.applicationCode == "PERMISSION_DENIED"`.
+
+The BO-21/BO-22/BO-23 device lifecycle is **IMPLEMENTED** in
+`DeviceService.arrangeDeviceHandover`, `DeviceService.confirmDeviceHandover`,
+and `DeviceService.confirmDeviceReturn`. Arrangement is limited to requests
+whose status is `Approved`. Borrow transfers create a loan after both parties
+confirm; Donation/Need transfers mark the item `Donated` and do not create a
+loan. Returns complete only after both parties confirm and restore the
+inventory status based on whether the item has a managing entity. Entity
+custodians are resolved from `entities/{id}.created_by_uid`. These
+client-side checks do not replace Security Rules; server-enforced
+authorization is **NOT_DEFINED**. The separately implemented
+`arrangeDeviceHandoverHandler` Cloud Function still handles only the borrow
+request path.
 
 
 ## Testing
