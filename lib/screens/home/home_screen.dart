@@ -4,8 +4,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:aoun/screens/core/theme/app_colors.dart';
 import 'package:aoun/screens/core/theme/app_sizes.dart';
 import 'package:aoun/screens/core/theme/app_typography.dart';
-import 'package:aoun/screens/home/user/home_components.dart';
-import 'package:aoun/screens/home/user/home_drawer.dart';
+import 'package:aoun/screens/home/home_components.dart';
+import 'package:aoun/screens/home/home_drawer.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});

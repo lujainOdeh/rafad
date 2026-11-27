@@ -1,10 +1,8 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:aoun/screens/core/theme/app_colors.dart';
 import 'package:aoun/screens/core/theme/app_sizes.dart';
 import 'package:aoun/screens/core/theme/app_typography.dart';
 import 'package:aoun/screens/core/utils/helpers.dart';
-import 'package:aoun/screens/core/utils/validators.dart';
 import 'package:aoun/screens/auth/auth_background.dart';
 import 'package:aoun/screens/auth/auth_button.dart';
 import 'package:aoun/screens/auth/auth_header.dart';
@@ -38,40 +36,23 @@ class _LoginScreenState extends State<LoginScreen> {
     Helpers.hideKeyboard(context);
     setState(() => _isLoading = true);
     try {
-      await AuthService().signInWithEmailAndPassword(
+      final authService = AuthService();
+      await authService.signInWithEmailAndPassword(
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
-      if (mounted) Navigator.pushReplacementNamed(context, '/home');
-    } catch (e) {
-      String message = 'حدث خطأ أثناء تسجيل الدخول';
-      if (e is FirebaseAuthException) {
-        if (e.code == 'user-not-found' ||
-            e.code == 'wrong-password' ||
-            e.code == 'invalid-credential') {
-          message = 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
-        } else if (e.code == 'invalid-email') {
-          message = 'البريد الإلكتروني المدخل غير صالح.';
-        } else if (e.code == 'too-many-requests') {
-          message = 'تم حظر الطلبات مؤقتاً لكثرة المحاولات الخاطئة. يرجى المحاولة لاحقاً.';
-        } else if (e.message != null && e.message!.isNotEmpty) {
-          message = e.message!;
-        }
-      } else {
-        final errStr = e.toString();
-        if (errStr.contains('unusual activity') ||
-            errStr.contains('blocked all requests') ||
-            errStr.contains('too-many-requests')) {
-          message = 'تم حظر الطلبات مؤقتاً لكثرة المحاولات الخاطئة. يرجى المحاولة لاحقاً.';
-        } else if (errStr.contains('wrong-password') ||
-            errStr.contains('invalid-credential') ||
-            errStr.contains('user-not-found')) {
-          message = 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
-        } else {
-          message = errStr;
-        }
+      final destination = await authService.getPostAuthRoute();
+      if (mounted) {
+        Navigator.pushReplacementNamed(context, destination);
       }
-      if (mounted) Helpers.showSnackBar(context, message, isError: true);
+    } catch (error) {
+      if (mounted) {
+        Helpers.showSnackBar(
+          context,
+          AuthService.loginErrorMessage(error),
+          isError: true,
+        );
+      }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -130,19 +111,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               icon: Icons.mail_outline,
                               keyboardType: TextInputType.emailAddress,
                               textInputAction: TextInputAction.next,
-                              validator: (value) {
-                                final input = value?.trim() ?? '';
-                                if (input.isEmpty) {
-                                  return 'أدخل البريد الإلكتروني أو رقم الهاتف';
-                                }
-                                if (input.contains('@')) {
-                                  return Validators.validateEmail(input);
-                                }
-                                if (input.length < 7) {
-                                  return 'أدخل رقم هاتف صحيح';
-                                }
-                                return null;
-                              },
+                              validator: AuthService.validateLoginIdentifier,
                             ),
                             const SizedBox(height: 2),
                             AuthTextField(
@@ -154,7 +123,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 () => _obscurePassword = !_obscurePassword,
                               ),
                               textInputAction: TextInputAction.done,
-                              validator: Validators.validatePassword,
+                              validator: AuthService.validatePassword,
                             ),
                             const SizedBox(height: AppSizes.pSmall),
                             Center(

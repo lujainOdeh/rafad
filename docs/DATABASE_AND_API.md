@@ -20,10 +20,12 @@ are Firebase Auth UIDs (`AuthService`, `UserService`).
 | `account_status` | string | yes | Registration writes `Active` |
 | `created_at` | timestamp | yes | Server timestamp on registration |
 
-Reads: `users/{uid}` by `UserService.getUserData`. Writes: registration
-`set`, arbitrary `updateUserData`, and the manual security test. Permissions
-and field validation: **NOT_DEFINED**; expected ownership must be confirmed
-in Rules.
+Reads: `users/{uid}` by `UserService.getUserData` and
+`AuthService.getPostAuthRoute`. Writes: registration `set`, arbitrary
+`updateUserData`, and the manual security test. Email uniqueness is enforced
+by Firebase Authentication during account creation; registration does not
+query `users` before authentication. Permissions and field validation:
+**NOT_DEFINED**; expected ownership must be confirmed in Rules.
 
 ## Active collection: `requests`
 

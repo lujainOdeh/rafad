@@ -39,9 +39,16 @@ Named routes in `lib/main.dart`:
 - `/login` -> `LoginScreen`
 - `/signup` and `/register` -> `RegisterScreen`
 - `/home` -> `HomeScreen`
+- `/charity-dashboard` -> `CharityDashboard`
+- `/zakat-dashboard` -> `ZakatDashboard`
 
-Login and registration replace the current route on success. Home signs out
-and clears the stack to `/login`. There is no root auth redirect.
+**IMPLEMENTED:** On login, the app reads the signed-in user's `roles` from
+`users/{uid}` and replaces the current route with the charity or zakat
+dashboard for those roles; other roles continue to `/home`. Registration
+routes directly according to the selected role after the profile is saved.
+Home signs out and clears the stack to `/login`. There is no root auth redirect.
+This client-side routing is for navigation only and does not provide
+authorization; Firestore permissions remain **NOT_DEFINED**.
 
 ## Design system and RTL
 
@@ -61,13 +68,14 @@ active collection; see [DATABASE_AND_API.md](DATABASE_AND_API.md).
 
 ## Error, loading, and empty states
 
-Auth screens show form validation and translated messages for selected
-Firebase Auth codes. Services otherwise use a mixture of rethrowing,
-`Exception` strings, and `Error.throwWithStackTrace`. New code should preserve
-the user-facing distinction between unauthenticated, not found, permission
-denied, validation, and internal failures without exposing sensitive details.
-Loading widgets exist, but complete state coverage for every screen is
-**IN_PROGRESS**.
+**IMPLEMENTED:** `AuthService` owns authentication error translations and
+authentication form-validation messages; login and registration screens
+display the messages returned by the service. Other services still use a
+mixture of rethrowing, `Exception` strings, and `Error.throwWithStackTrace`.
+New code should preserve the user-facing distinction between unauthenticated,
+not found, permission denied, validation, and internal failures without
+exposing sensitive details. Loading widgets exist, but complete state coverage
+for every screen is **IN_PROGRESS**.
 
 ## Conventions
 

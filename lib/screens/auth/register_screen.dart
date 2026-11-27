@@ -1,11 +1,9 @@
 import 'package:dropdown_button2/dropdown_button2.dart'; // تم إضافة هذه المكتبة
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:aoun/screens/core/theme/app_colors.dart';
 import 'package:aoun/screens/core/theme/app_sizes.dart';
 import 'package:aoun/screens/core/theme/app_typography.dart';
 import 'package:aoun/screens/core/utils/helpers.dart';
-import 'package:aoun/screens/core/utils/validators.dart';
 import 'package:aoun/screens/auth/auth_background.dart';
 import 'package:aoun/screens/auth/auth_button.dart';
 import 'package:aoun/screens/auth/auth_header.dart';
@@ -58,32 +56,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
     Helpers.hideKeyboard(context);
     setState(() => _isLoading = true);
     try {
+      final role = _selectedRole!;
       await AuthService().signUpWithEmailAndPassword(
         email: _emailController.text.trim(),
         password: _passwordController.text,
         fullName:
             '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}',
         phone: _phoneController.text.trim(),
-        role: _selectedRole!,
+        role: role,
       );
-      if (mounted) Navigator.pushReplacementNamed(context, '/home');
-    } catch (e) {
-      String message = 'حدث خطأ أثناء إنشاء الحساب';
-      if (e is FirebaseAuthException) {
-        if (e.code == 'weak-password') {
-          message =
-              'كلمة المرور يجب أن تكون 8 أحرف على الأقل، وتحتوي على حرف كبير واحد على الأقل، ورقم واحد على الأقل، وحرف خاص واحد على الأقل.';
-        } else if (e.code == 'invalid-email') {
-          message = 'البريد الإلكتروني المدخل غير صالح.';
-        } else if (e.code == 'email-already-in-use') {
-          message = 'البريد الإلكتروني مستخدم بالفعل.';
-        } else if (e.message != null && e.message!.isNotEmpty) {
-          message = e.message!;
-        }
-      } else {
-        message = e.toString();
+      if (mounted) {
+        Navigator.pushReplacementNamed(context, AuthService.routeForRole(role));
       }
-      if (mounted) Helpers.showSnackBar(context, message, isError: true);
+    } catch (error) {
+      if (mounted) {
+        Helpers.showSnackBar(
+          context,
+          AuthService.registrationErrorMessage(error),
+          isError: true,
+        );
+      }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -144,10 +136,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     label: 'الاسم الأول',
                                     icon: Icons.person_outline,
                                     textInputAction: TextInputAction.next,
-                                    validator: (v) =>
-                                        v == null || v.trim().isEmpty
-                                            ? 'أدخل الاسم'
-                                            : null,
+                                    validator:
+                                        AuthService.validateRegistrationName,
                                   ),
                                 ),
                                 const SizedBox(width: 14),
@@ -157,10 +147,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     label: 'الاسم الأخير',
                                     icon: Icons.person_outline,
                                     textInputAction: TextInputAction.next,
-                                    validator: (v) =>
-                                        v == null || v.trim().isEmpty
-                                            ? 'أدخل الاسم'
-                                            : null,
+                                    validator:
+                                        AuthService.validateRegistrationName,
                                   ),
                                 ),
                               ],
@@ -172,12 +160,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               icon: Icons.phone_outlined,
                               keyboardType: TextInputType.phone,
                               textInputAction: TextInputAction.next,
-                              validator: (v) => v == null || v.trim().length < 7
-                                  ? 'أدخل رقم هاتف صحيح'
-                                  : null,
+                              validator: AuthService.validatePhone,
                             ),
                             const SizedBox(height: 10),
-                            
+
                             // ----- القائمة المنسدلة المعدلة -----
                             DropdownButtonFormField2<String>(
                               value: _selectedRole,
@@ -192,19 +178,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 maxHeight: 180,
                                 elevation: 4,
                                 decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(AppSizes.rSmall),
+                                  borderRadius: BorderRadius.circular(
+                                    AppSizes.rSmall,
+                                  ),
                                   color: AppColors.secondary,
                                 ),
-                                offset: const Offset(0, -10), // تعديل موقع القائمة المنسدلة (y) للأسفل
+                                offset: const Offset(
+                                  0,
+                                  -10,
+                                ), // تعديل موقع القائمة المنسدلة (y) للأسفل
                               ),
                               decoration: InputDecoration(
                                 labelText: 'نوع الحساب',
-                                labelStyle: AppTypography.bodySecondary.copyWith(
-                                  color: AppColors.textPrimary.withValues(
-                                    alpha: 0.8,
-                                  ),
-                                  fontSize: 14,
-                                ),
+                                labelStyle: AppTypography.bodySecondary
+                                    .copyWith(
+                                      color: AppColors.textPrimary.withValues(
+                                        alpha: 0.8,
+                                      ),
+                                      fontSize: 14,
+                                    ),
                                 filled: true,
                                 fillColor: Colors.transparent,
                                 isDense: true,
@@ -218,28 +210,36 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   size: 15,
                                 ),
                                 border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(AppSizes.rSmall),
+                                  borderRadius: BorderRadius.circular(
+                                    AppSizes.rSmall,
+                                  ),
                                   borderSide: const BorderSide(
                                     color: AppColors.textPrimary,
                                     width: 1.1,
                                   ),
                                 ),
                                 enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(AppSizes.rSmall),
+                                  borderRadius: BorderRadius.circular(
+                                    AppSizes.rSmall,
+                                  ),
                                   borderSide: const BorderSide(
                                     color: AppColors.textPrimary,
                                     width: 1.1,
                                   ),
                                 ),
                                 focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(AppSizes.rSmall),
+                                  borderRadius: BorderRadius.circular(
+                                    AppSizes.rSmall,
+                                  ),
                                   borderSide: const BorderSide(
                                     color: AppColors.primary,
                                     width: 1.5,
                                   ),
                                 ),
                                 errorBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(AppSizes.rSmall),
+                                  borderRadius: BorderRadius.circular(
+                                    AppSizes.rSmall,
+                                  ),
                                   borderSide: BorderSide(
                                     color: Colors.red.shade700,
                                   ),
@@ -264,8 +264,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   .toList(),
                               onChanged: (role) =>
                                   setState(() => _selectedRole = role),
-                              validator: (role) =>
-                                  role == null ? 'اختر نوع الحساب' : null,
+                              validator: AuthService.validateAccountRole,
                             ),
                             // ------------------------------------
 
@@ -276,13 +275,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               icon: Icons.mail_outline,
                               keyboardType: TextInputType.emailAddress,
                               textInputAction: TextInputAction.next,
-                              validator: (v) {
-                                final value = v?.trim() ?? '';
-                                if (value.isEmpty) {
-                                  return 'أدخل البريد الإلكتروني';
-                                }
-                                return Validators.validateEmail(value);
-                              },
+                              validator: AuthService.validateRegistrationEmail,
                             ),
                             const SizedBox(height: 10),
                             AuthTextField(
@@ -294,7 +287,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               onToggleVisibility: () => setState(
                                 () => _obscurePassword = !_obscurePassword,
                               ),
-                              validator: Validators.validatePassword,
+                              validator: AuthService.validatePassword,
                             ),
                             const SizedBox(height: 10),
                             AuthTextField(
@@ -307,9 +300,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 () => _obscureConfirmation =
                                     !_obscureConfirmation,
                               ),
-                              validator: (v) => v != _passwordController.text
-                                  ? 'كلمتا المرور غير متطابقتين'
-                                  : null,
+                              validator: (value) =>
+                                  AuthService.validatePasswordConfirmation(
+                                    value,
+                                    _passwordController.text,
+                                  ),
                             ),
                             const SizedBox(height: 16),
                             AuthButton(

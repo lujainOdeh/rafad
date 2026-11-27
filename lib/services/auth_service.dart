@@ -9,13 +9,153 @@ class AuthService {
 
   User? get currentUser => _auth.currentUser;
 
-  Future<bool> isEmailRegistered(String email) async {
-    final querySnapshot = await _db
-        .collection('users')
-        .where('email', isEqualTo: email)
-        .limit(1)
-        .get();
-    return querySnapshot.docs.isNotEmpty;
+  static String loginErrorMessage(Object error) {
+    if (error is FirebaseAuthException) {
+      switch (error.code) {
+        case 'user-not-found':
+        case 'wrong-password':
+        case 'invalid-credential':
+          return 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
+        case 'invalid-email':
+          return 'البريد الإلكتروني المدخل غير صالح.';
+        case 'too-many-requests':
+          return 'تم حظر الطلبات مؤقتاً لكثرة المحاولات الخاطئة. يرجى المحاولة لاحقاً.';
+      }
+    }
+
+    if (error is FirebaseException && error.code == 'permission-denied') {
+      return 'تعذر التحقق من نوع الحساب بسبب صلاحيات قاعدة البيانات. يرجى التحقق من قواعد Firestore.';
+    }
+    if (error is StateError) {
+      return 'تعذر تحديد نوع الحساب. يرجى التواصل مع الدعم.';
+    }
+
+    final errorText = error.toString().toLowerCase();
+    if (errorText.contains('unusual activity') ||
+        errorText.contains('blocked all requests') ||
+        errorText.contains('too-many-requests')) {
+      return 'تم حظر الطلبات مؤقتاً لكثرة المحاولات الخاطئة. يرجى المحاولة لاحقاً.';
+    }
+    if (errorText.contains('wrong-password') ||
+        errorText.contains('invalid-credential') ||
+        errorText.contains('user-not-found')) {
+      return 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
+    }
+    return 'حدث خطأ أثناء تسجيل الدخول';
+  }
+
+  static String registrationErrorMessage(Object error) {
+    if (error is FirebaseAuthException) {
+      switch (error.code) {
+        case 'weak-password':
+          return 'كلمة المرور يجب أن تكون 8 أحرف على الأقل، وتحتوي على حرف كبير واحد على الأقل، ورقم واحد على الأقل، وحرف خاص واحد على الأقل.';
+        case 'invalid-email':
+          return 'البريد الإلكتروني المدخل غير صالح.';
+        case 'email-already-in-use':
+          return 'البريد الإلكتروني مستخدم بالفعل.';
+        case 'too-many-requests':
+          return 'تم حظر الطلبات مؤقتاً لكثرة المحاولات الخاطئة. يرجى المحاولة لاحقاً.';
+      }
+    }
+
+    if (error is FirebaseException && error.code == 'permission-denied') {
+      return 'تعذر حفظ بيانات الحساب بسبب صلاحيات قاعدة البيانات. يرجى التحقق من قواعد Firestore.';
+    }
+    return 'حدث خطأ أثناء إنشاء الحساب';
+  }
+
+  static String? validateLoginIdentifier(String? value) {
+    final input = value?.trim() ?? '';
+    if (input.isEmpty) return 'أدخل البريد الإلكتروني أو رقم الهاتف';
+    if (input.contains('@')) return _validateEmailFormat(input);
+    if (input.length < 7) return 'أدخل رقم هاتف صحيح';
+    return null;
+  }
+
+  static String? validateRegistrationName(String? value) {
+    return value == null || value.trim().isEmpty ? 'أدخل الاسم' : null;
+  }
+
+  static String? validatePhone(String? value) {
+    return value == null || value.trim().length < 7
+        ? 'أدخل رقم هاتف صحيح'
+        : null;
+  }
+
+  static String? validateAccountRole(String? role) {
+    return role == null ? 'اختر نوع الحساب' : null;
+  }
+
+  static String? validateRegistrationEmail(String? value) {
+    final email = value?.trim() ?? '';
+    if (email.isEmpty) return 'أدخل البريد الإلكتروني';
+    return _validateEmailFormat(email);
+  }
+
+  static String? validatePassword(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'الرجاء إدخال كلمة المرور';
+    }
+    if (value.length < 6) {
+      return 'كلمة المرور يجب أن تكون 6 أحرف أو أرقام على الأقل';
+    }
+    return null;
+  }
+
+  static String? validatePasswordConfirmation(
+    String? confirmation,
+    String password,
+  ) {
+    return confirmation != password ? 'كلمتا المرور غير متطابقتين' : null;
+  }
+
+  static String? _validateEmailFormat(String value) {
+    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+    return emailRegex.hasMatch(value)
+        ? null
+        : 'البريد الإلكتروني غير صالح';
+  }
+
+  static String routeForRole(String role) {
+    switch (role) {
+      case 'charity':
+        return '/charity-dashboard';
+      case 'zakat_committee':
+        return '/zakat-dashboard';
+      default:
+        return '/home';
+    }
+  }
+
+  static String routeForRoles(List<String> roles) {
+    if (roles.isEmpty) {
+      throw StateError('The user profile does not contain any roles.');
+    }
+    if (roles.contains('charity') && roles.contains('zakat_committee')) {
+      throw StateError('The user profile contains conflicting organization roles.');
+    }
+    if (roles.contains('charity')) return routeForRole('charity');
+    if (roles.contains('zakat_committee')) {
+      return routeForRole('zakat_committee');
+    }
+    return '/home';
+  }
+
+  Future<String> getPostAuthRoute() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw StateError('There is no signed-in user.');
+    }
+
+    final profile = await _db.collection('users').doc(user.uid).get();
+    final roles = profile.data()?['roles'];
+    if (!profile.exists ||
+        roles is! List ||
+        roles.any((role) => role is! String)) {
+      throw StateError('The user profile does not contain valid roles.');
+    }
+
+    return routeForRoles(roles.cast<String>());
   }
 
   Future<UserCredential?> signUpWithEmailAndPassword({
@@ -27,13 +167,6 @@ class AuthService {
   }) async {
     User? user;
     try {
-      if (await isEmailRegistered(email)) {
-        throw FirebaseAuthException(
-          code: 'email-already-in-use',
-          message: 'The email address is already in use.',
-        );
-      }
-
       // Password strength validation
       if (password.length < 8 ||
           !password.contains(RegExp(r'[A-Z]')) ||
@@ -94,20 +227,4 @@ class AuthService {
     await _auth.signOut();
   }
 
-  String _handleAuthException(FirebaseAuthException e) {
-    switch (e.code) {
-      case 'user-not-found':
-        return 'No user found for that email.';
-      case 'wrong-password':
-        return 'Wrong password provided for that user.';
-      case 'email-already-in-use':
-        return 'The account already exists for that email.';
-      case 'weak-password':
-        return 'Password must be at least 8 characters long, contain at least one uppercase letter, one number, and one special character.';
-      case 'invalid-email':
-        return 'The email address is invalid.';
-      default:
-        return e.message ?? 'An unknown error occurred.';
-    }
-  }
 }
