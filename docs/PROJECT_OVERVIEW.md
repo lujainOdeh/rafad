@@ -19,10 +19,12 @@ that are not represented in source code are **NOT_DEFINED**.
 
 ## Roles
 
-- **IMPLEMENTED** — registration requires a selected role and stores it as the
-  single-element `roles` array in `users/{uid}`.
-- **NOT_DEFINED** — the authoritative role vocabulary and the permissions
-  attached to each role. Do not infer administrator or employee privileges
+- **IMPLEMENTED** — login checks the selected account type against
+  `users/{uid}.roles` and routes users to the matching client screen.
+- **IN_PROGRESS** — `AuthService` attempts to store a role during registration,
+  but checked-in Firestore rules deny client profile creation and role updates.
+- **NOT_DEFINED** — trusted role-provisioning workflow, authoritative role
+  vocabulary, and permissions attached to each role. Do not infer privileges
   from the UI.
 
 ## Implemented or partially implemented features

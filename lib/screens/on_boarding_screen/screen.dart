@@ -4,6 +4,7 @@ import 'package:aoun/screens/on_boarding_screen/OnboardingCard/onboarding_naviga
 import 'package:aoun/screens/on_boarding_screen/OnboardingCard/animated_onboarding_background.dart';
 import 'package:aoun/screens/on_boarding_screen/OnboardingCard/onboarding_page_content.dart';
 import 'package:aoun/screens/on_boarding_screen/OnboardingCard/onboarding_page.dart';
+import 'package:aoun/screens/users_auth/Users_Chose_Type_Screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -38,11 +39,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _finishOnboarding() {
-    // IMPORTANT: Verifying the login route
-    // Since I cannot read your project's local router config (e.g., main.dart or app_router.dart),
-    // please verify if your login route is named '/login'.
-    // If you are using go_router or a different naming convention, update this string.
-    Navigator.pushReplacementNamed(context, '/login');
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => const UsersChoseTypeScreen(),
+      ),
+    );
   }
 
   @override

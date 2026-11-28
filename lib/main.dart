@@ -3,11 +3,12 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:aoun/screens/core/constants/app_constants.dart';
 import 'package:aoun/screens/core/theme/app_colors.dart';
 import 'package:aoun/screens/splash_screen.dart';
-import 'package:aoun/screens/auth/login_screen.dart';
-import 'package:aoun/screens/auth/register_screen.dart';
+import 'package:aoun/screens/users_auth/auth/login_screen.dart';
+import 'package:aoun/screens/users_auth/auth/register_screen.dart';
 import 'package:aoun/screens/home/home_screen.dart';
 import 'package:aoun/screens/dashboard/charity_dashboard.dart';
 import 'package:aoun/screens/dashboard/zakat_dashboard.dart';
+import 'package:aoun/screens/users_auth/Users_Chose_Type_Screen.dart';
 
 import 'firebase/firebase_options.dart';
 
@@ -31,6 +32,7 @@ class RafadApp extends StatelessWidget {
       ),
       routes: {
         '/login': (_) => const LoginScreen(),
+        '/choose-type': (_) => const UsersChoseTypeScreen(),
         '/signup': (_) => const RegisterScreen(),
         '/register': (_) => const RegisterScreen(),
         '/home': (_) => const HomeScreen(),

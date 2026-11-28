@@ -3,10 +3,10 @@ import 'package:aoun/screens/core/theme/app_colors.dart';
 import 'package:aoun/screens/core/theme/app_sizes.dart';
 import 'package:aoun/screens/core/theme/app_typography.dart';
 import 'package:aoun/screens/core/utils/helpers.dart';
-import 'package:aoun/screens/auth/auth_background.dart';
-import 'package:aoun/screens/auth/auth_button.dart';
-import 'package:aoun/screens/auth/auth_header.dart';
-import 'package:aoun/screens/auth/auth_text_field.dart';
+import 'package:aoun/screens/users_auth/auth/auth_background.dart';
+import 'package:aoun/screens/users_auth/auth/auth_button.dart';
+import 'package:aoun/screens/users_auth/auth/auth_header.dart';
+import 'package:aoun/screens/users_auth/auth/auth_text_field.dart';
 import 'package:aoun/services/auth_service.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -82,6 +82,17 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: IconButton(
+                                tooltip: 'رجوع',
+                                onPressed: () => Navigator.pushReplacementNamed(
+                                  context,
+                                  '/choose-type',
+                                ),
+                                icon: const BackButtonIcon(),
+                              ),
+                            ),
                             const AuthHeader(showLogo: true),
                             const SizedBox(height: AppSizes.pLarge + 30),
                             Text(

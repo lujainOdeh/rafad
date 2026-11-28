@@ -1,7 +1,13 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+class AuthRoleMismatchException implements Exception {}
+
 class AuthService {
+  static const String userRole = 'user';
+  static const String zakatRole = 'zakat_committee';
+  static const String charityRole = 'charity';
+
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
@@ -10,6 +16,10 @@ class AuthService {
   User? get currentUser => _auth.currentUser;
 
   static String loginErrorMessage(Object error) {
+    if (error is AuthRoleMismatchException) {
+      return 'نوع الحساب المختار لا يطابق نوع الحساب المسجل.';
+    }
+
     if (error is FirebaseAuthException) {
       switch (error.code) {
         case 'user-not-found':
@@ -118,30 +128,36 @@ class AuthService {
 
   static String routeForRole(String role) {
     switch (role) {
-      case 'charity':
+      case charityRole:
         return '/charity-dashboard';
-      case 'zakat_committee':
+      case zakatRole:
         return '/zakat-dashboard';
       default:
         return '/home';
     }
   }
 
-  static String routeForRoles(List<String> roles) {
+  static String routeForRoles(
+    List<String> roles, {
+    String? expectedRole,
+  }) {
     if (roles.isEmpty) {
       throw StateError('The user profile does not contain any roles.');
     }
-    if (roles.contains('charity') && roles.contains('zakat_committee')) {
+    if (roles.contains(charityRole) && roles.contains(zakatRole)) {
       throw StateError('The user profile contains conflicting organization roles.');
     }
-    if (roles.contains('charity')) return routeForRole('charity');
-    if (roles.contains('zakat_committee')) {
-      return routeForRole('zakat_committee');
+    if (expectedRole != null && !roles.contains(expectedRole)) {
+      throw AuthRoleMismatchException();
     }
+    if (expectedRole != null) return routeForRole(expectedRole);
+
+    if (roles.contains(charityRole)) return routeForRole(charityRole);
+    if (roles.contains(zakatRole)) return routeForRole(zakatRole);
     return '/home';
   }
 
-  Future<String> getPostAuthRoute() async {
+  Future<String> getPostAuthRoute({String? expectedRole}) async {
     final user = _auth.currentUser;
     if (user == null) {
       throw StateError('There is no signed-in user.');
@@ -155,7 +171,10 @@ class AuthService {
       throw StateError('The user profile does not contain valid roles.');
     }
 
-    return routeForRoles(roles.cast<String>());
+    return routeForRoles(
+      roles.cast<String>(),
+      expectedRole: expectedRole,
+    );
   }
 
   Future<UserCredential?> signUpWithEmailAndPassword({

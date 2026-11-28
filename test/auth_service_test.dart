@@ -14,6 +14,33 @@ void main() {
       expect(AuthService.routeForRoles(['admin']), '/home');
     });
 
+    test('requires the selected type to match a stored role', () {
+      expect(
+        AuthService.routeForRoles(['user'], expectedRole: 'user'),
+        '/home',
+      );
+      expect(
+        AuthService.routeForRoles(['user', 'charity'], expectedRole: 'user'),
+        '/home',
+      );
+      expect(
+        AuthService.routeForRoles(['charity'], expectedRole: 'charity'),
+        '/charity-dashboard',
+      );
+      expect(
+        AuthService.routeForRoles([
+          'zakat_committee',
+        ], expectedRole: 'zakat_committee'),
+        '/zakat-dashboard',
+      );
+      expect(
+        () => AuthService.routeForRoles([
+          'zakat_committee',
+        ], expectedRole: 'charity'),
+        throwsA(isA<AuthRoleMismatchException>()),
+      );
+    });
+
     test('rejects missing or conflicting organization roles', () {
       expect(() => AuthService.routeForRoles([]), throwsStateError);
       expect(
@@ -36,6 +63,12 @@ void main() {
           FirebaseAuthException(code: 'email-already-in-use'),
         ),
         'البريد الإلكتروني مستخدم بالفعل.',
+      );
+      expect(
+        AuthService.registrationErrorMessage(
+          FirebaseAuthException(code: 'weak-password'),
+        ),
+        'كلمة المرور يجب أن تكون 8 أحرف على الأقل، وتحتوي على حرف كبير واحد على الأقل، ورقم واحد على الأقل، وحرف خاص واحد على الأقل.',
       );
     });
 
@@ -61,6 +94,11 @@ void main() {
         AuthService.validatePasswordConfirmation('different', 'password'),
         'كلمتا المرور غير متطابقتين',
       );
+      expect(
+        AuthService.validateRegistrationEmail('invalid'),
+        'البريد الإلكتروني غير صالح',
+      );
+      expect(AuthService.validatePhone('123'), 'أدخل رقم هاتف صحيح');
     });
   });
 }

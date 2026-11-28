@@ -30,20 +30,25 @@ state transitions, plus idempotent device-owner notifications.
 sequenceDiagram
   participant App as main.dart
   participant Firebase as Firebase Core
-  participant Screen as Login/Register
+  participant Screen as Onboarding/Type Choice/Login
   participant Auth as Firebase Auth
   participant DB as Firestore
   App->>Firebase: initializeApp(currentPlatform)
-  App->>Screen: show RegisterScreen
-  Screen->>Auth: createUser or signInWithEmailAndPassword
+  App->>Screen: show SplashScreen then onboarding
+  Screen->>Screen: select expected account type
+  Screen->>Auth: signInWithEmailAndPassword
   Auth-->>Screen: UserCredential
-  Screen->>DB: users/{uid}.set on registration
-  Screen-->>Screen: navigate to /home
+  Screen->>DB: read users/{uid}.roles
+  DB-->>Screen: saved roles
+  Screen->>Screen: validate selected type and route by saved role
 ```
 
-Registration deletes the newly created Auth user if creation of the user
-document fails. `AuthService.userStatus` exposes `authStateChanges`, but no
-root auth gate consumes it. Sign-out is implemented by `HomeScreen`.
+Login does not write roles. The selected type must match a saved role before
+navigation. `AuthService` has a registration profile write, but the checked-in
+Firestore rules deny client profile creation and role updates, so trusted role
+provisioning is not implemented. `AuthService.userStatus` exposes
+`authStateChanges`, but no root auth gate consumes it. Sign-out is implemented
+by `HomeScreen`.
 
 ## Firestore data flow
 

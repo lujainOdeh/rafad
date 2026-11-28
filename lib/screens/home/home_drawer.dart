@@ -1,128 +1,136 @@
 import 'package:flutter/material.dart';
-
 import 'package:aoun/screens/core/theme/app_colors.dart';
-import 'package:aoun/screens/core/theme/app_sizes.dart';
-import 'package:aoun/screens/core/theme/app_typography.dart';
+
 
 class HomeDrawer extends StatelessWidget {
-  final String userName;
-  final int selectedIndex;
-  final ValueChanged<int> onDestinationSelected;
-  final VoidCallback onSignOut;
-
-  const HomeDrawer({
-    super.key,
-    required this.userName,
-    required this.selectedIndex,
-    required this.onDestinationSelected,
-    required this.onSignOut,
-  });
-
-  static const _items = [
-    (label: 'الرئيسية', icon: Icons.home_outlined),
-    (label: 'الملف الشخصي', icon: Icons.person_outline_rounded),
-    (label: 'الجمعيات الخيرية', icon: Icons.account_balance_outlined),
-    (label: 'لجان الزكاة', icon: Icons.volunteer_activism_outlined),
-    (label: 'الحملات', icon: Icons.favorite_border_rounded),
-    (label: 'التبرع', icon: Icons.card_giftcard_outlined),
-    (label: 'الاستعارة', icon: Icons.handshake_outlined),
-    (label: 'بحاجة لمساعدة؟', icon: Icons.support_agent_outlined),
-    (label: 'الإعدادات', icon: Icons.settings_outlined),
-    (label: 'الملاحظات', icon: Icons.chat_bubble_outline_rounded),
-    (label: 'حول التطبيق', icon: Icons.info_outline_rounded),
-  ];
+  const HomeDrawer({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Drawer(
-      backgroundColor: AppColors.cardBackground.withValues(alpha: 0.97),
-      width: MediaQuery.sizeOf(context).width.clamp(280.0, 340.0),
-      child: SafeArea(
-        child: Column(
-          children: [
-            _DrawerHeader(userName: userName),
-            Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.symmetric(vertical: AppSizes.pSmall),
-                itemCount: _items.length,
-                itemBuilder: (context, index) {
-                  final item = _items[index];
-                  return _DrawerItem(
-                    label: item.label,
-                    icon: item.icon,
-                    selected: index == selectedIndex,
-                    onTap: () => onDestinationSelected(index),
-                  );
-                },
+      backgroundColor: AppColors.scaffoldBackground,
+      child: Column(
+        children: [
+          // الهيدر العنابي العلوي
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(18, 46, 18, 18),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [AppColors.dark, AppColors.primary],
               ),
             ),
-            const Divider(height: 1, indent: 24, endIndent: 24),
-            _DrawerItem(
-              label: 'تسجيل الخروج',
-              icon: Icons.logout_rounded,
-              destructive: true,
-              onTap: onSignOut,
-            ),
-            const SizedBox(height: AppSizes.pSmall),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _DrawerHeader extends StatelessWidget {
-  final String userName;
-
-  const _DrawerHeader({required this.userName});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(
-        AppSizes.pMedium,
-        AppSizes.pMedium,
-        AppSizes.pSmall,
-        AppSizes.pMedium,
-      ),
-      color: AppColors.primary,
-      child: Row(
-        children: [
-          Image.asset(
-            'assets/images/logo/Minimal_Rafad_Burgundy_Logo_Mark.png',
-            width: 40,
-            height: 40,
-            fit: BoxFit.contain,
-          ),
-          const SizedBox(width: AppSizes.pSmall),
-          Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'مرحباً بك في رَفَد',
-                  textAlign: TextAlign.right,
-                  style: AppTypography.body.copyWith(
-                    color: AppColors.textLight,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                Row(
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: AppColors.secondary,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.volunteer_activism_rounded,
+                        color: AppColors.primary,
+                        size: 28,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'مرحبًا بك في رفد',
+                            style: TextStyle(
+                              color: AppColors.textLight,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Text(
+                            'مساحة للعطاء والمشاركة',
+                            style: TextStyle(
+                              color: AppColors.secondary,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                const Divider(color: AppColors.accentGold, thickness: 0.7),
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'معًا نصنع أثرًا أجمل',
+                    style: TextStyle(
+                      color: AppColors.secondary,
+                      fontSize: 11,
+                    ),
                   ),
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          // عنصر "الرئيسية" المميز بحد ذهبي جانبي
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: AppColors.secondary.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const ListTile(
+              leading: Icon(Icons.home_outlined, color: AppColors.dark),
+              title: Text(
+                'الرئيسية',
+                style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+              ),
+              trailing: SizedBox(
+                width: 4,
+                height: 28,
+                child: ColoredBox(color: AppColors.accentGold),
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              children: const [
+                _DrawerTile(icon: Icons.person_outline, title: 'الملف الشخصي'),
+                _DrawerTile(icon: Icons.account_balance, title: 'الجمعيات الخيرية'),
+                _DrawerTile(icon: Icons.mosque, title: 'لجان الزكاة'),
+                _DrawerTile(icon: Icons.volunteer_activism, title: 'الحملات'),
+                _DrawerTile(icon: Icons.volunteer_activism_outlined, title: 'التبرع'),
+                _DrawerTile(icon: Icons.handshake_outlined, title: 'الاستعارة'),
+                Divider(color: AppColors.accentGold, thickness: 0.7),
+                _DrawerTile(icon: Icons.campaign, title: 'بحاجة لمساعدة؟'),
+                _DrawerTile(icon: Icons.settings_outlined, title: 'الاعدادات'),
+                _DrawerTile(icon: Icons.chat_bubble_outline, title: 'الملاحظات'),
+                _DrawerTile(icon: Icons.info_outline, title: 'حول التطبيق'),
+              ],
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.only(bottom: 18, right: 20),
+            child: Row(
+              children: [
+                Icon(Icons.logout, color: AppColors.primary, size: 20),
+                SizedBox(width: 10),
                 Text(
-                  userName,
-                  textAlign: TextAlign.right,
-                  style: AppTypography.body.copyWith(
-                    color: AppColors.secondary,
-                    fontSize: 11,
-                  ),
-                ),
-                Text(
-                  'مساحة للعطاء والمشاركة',
-                  textAlign: TextAlign.right,
-                  style: AppTypography.body.copyWith(
-                    color: AppColors.secondary,
-                    fontSize: 9,
+                  'تسجيل الخروج',
+                  style: TextStyle(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13.5,
                   ),
                 ),
               ],
@@ -134,47 +142,20 @@ class _DrawerHeader extends StatelessWidget {
   }
 }
 
-class _DrawerItem extends StatelessWidget {
-  final String label;
+class _DrawerTile extends StatelessWidget {
   final IconData icon;
-  final bool selected;
-  final bool destructive;
-  final VoidCallback onTap;
+  final String title;
 
-  const _DrawerItem({
-    required this.label,
-    required this.icon,
-    this.selected = false,
-    this.destructive = false,
-    required this.onTap,
-  });
+  const _DrawerTile({required this.icon, required this.title});
 
   @override
   Widget build(BuildContext context) {
-    final color = AppColors.primary;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSizes.pSmall),
-      child: Material(
-        color: selected ? AppColors.secondary.withValues(alpha: 0.55) : null,
-        borderRadius: BorderRadius.circular(AppSizes.rSmall),
-        child: ListTile(
-          dense: true,
-          visualDensity: const VisualDensity(vertical: -1),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppSizes.pSmall,
-          ),
-          leading: Icon(icon, size: 20, color: color),
-          title: Text(
-            label,
-            textAlign: TextAlign.right,
-            style: AppTypography.body.copyWith(
-              color: color,
-              fontSize: 12,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.normal,
-            ),
-          ),
-          onTap: onTap,
-        ),
+    return ListTile(
+      dense: true,
+      leading: Icon(icon, color: AppColors.mutedMauve, size: 21),
+      title: Text(
+        title,
+        style: const TextStyle(color: AppColors.mutedMauve, fontSize: 13.5),
       ),
     );
   }

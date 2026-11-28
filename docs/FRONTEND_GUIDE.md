@@ -36,19 +36,33 @@ decide how to present the result. A global loading/error state convention is
 
 Named routes in `lib/main.dart`:
 
+- `/choose-type` -> `UsersChoseTypeScreen`
 - `/login` -> `LoginScreen`
 - `/signup` and `/register` -> `RegisterScreen`
 - `/home` -> `HomeScreen`
 - `/charity-dashboard` -> `CharityDashboard`
 - `/zakat-dashboard` -> `ZakatDashboard`
 
-**IMPLEMENTED:** On login, the app reads the signed-in user's `roles` from
-`users/{uid}` and replaces the current route with the charity or zakat
-dashboard for those roles; other roles continue to `/home`. Registration
-routes directly according to the selected role after the profile is saved.
-Home signs out and clears the stack to `/login`. There is no root auth redirect.
-This client-side routing is for navigation only and does not provide
-authorization; Firestore permissions remain **NOT_DEFINED**.
+**IMPLEMENTED:** Splash → onboarding → `UsersChoseTypeScreen` → login.
+Login reads the signed-in user's `roles` from `users/{uid}` and requires the
+selected type to be present in that profile. A `charity` role routes to the
+charity dashboard, `zakat_committee` to the zakat dashboard, and other saved
+roles to `/home`. A type mismatch or profile-read error stays on login and is
+shown to the user. This flow does not write or change roles.
+
+Role assignment is **IN_PROGRESS**: `AuthService` contains a registration
+profile write, but the checked-in Firestore rules deny client profile creation
+and role updates. Assigning organization roles must use trusted provisioning;
+the login selection is not authorization. Home signs out and clears the stack
+to `/login`. There is no root auth redirect. Firestore permission enforcement
+remains **NOT_DEFINED** beyond the checked-in rules, which are not evidence of
+deployed production rules.
+
+**IN_PROGRESS — Organization registration:** Charity and zakat login screens
+open the shared `EntityRegisterScreen` with the selected organization icon.
+The screen validates its fields locally, but does not create an Auth account or
+submit an organization application. A trusted registration flow is not wired
+to this screen.
 
 ## Design system and RTL
 

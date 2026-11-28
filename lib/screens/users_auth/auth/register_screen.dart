@@ -1,13 +1,13 @@
-import 'package:dropdown_button2/dropdown_button2.dart'; // تم إضافة هذه المكتبة
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:aoun/screens/core/theme/app_colors.dart';
 import 'package:aoun/screens/core/theme/app_sizes.dart';
 import 'package:aoun/screens/core/theme/app_typography.dart';
 import 'package:aoun/screens/core/utils/helpers.dart';
-import 'package:aoun/screens/auth/auth_background.dart';
-import 'package:aoun/screens/auth/auth_button.dart';
-import 'package:aoun/screens/auth/auth_header.dart';
-import 'package:aoun/screens/auth/auth_text_field.dart';
+import 'package:aoun/screens/users_auth/auth/auth_background.dart';
+import 'package:aoun/screens/users_auth/auth/auth_button.dart';
+import 'package:aoun/screens/users_auth/auth/auth_header.dart';
+import 'package:aoun/screens/users_auth/auth/auth_text_field.dart';
 import 'package:aoun/services/auth_service.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -28,13 +28,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _obscurePassword = true;
   bool _obscureConfirmation = true;
   bool _isLoading = false;
-  String? _selectedRole;
-
-  static const _roleOptions = <String, String>{
-    'user': 'مستخدم',
-    'charity': 'جمعية خيرية',
-    'zakat_committee': 'لجان الزكاة',
-  };
 
   @override
   void dispose() {
@@ -56,23 +49,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
     Helpers.hideKeyboard(context);
     setState(() => _isLoading = true);
     try {
-      final role = _selectedRole!;
-      await AuthService().signUpWithEmailAndPassword(
+      await FirebaseAuth.instance.createUserWithEmailAndPassword(
         email: _emailController.text.trim(),
         password: _passwordController.text,
-        fullName:
-            '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}',
-        phone: _phoneController.text.trim(),
-        role: role,
       );
-      if (mounted) {
-        Navigator.pushReplacementNamed(context, AuthService.routeForRole(role));
-      }
-    } catch (error) {
+      if (mounted) Navigator.pushReplacementNamed(context, '/home');
+    } on FirebaseAuthException catch (e) {
       if (mounted) {
         Helpers.showSnackBar(
           context,
-          AuthService.registrationErrorMessage(error),
+          AuthService.registrationErrorMessage(e),
           isError: true,
         );
       }
@@ -163,112 +149,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               validator: AuthService.validatePhone,
                             ),
                             const SizedBox(height: 10),
-
-                            // ----- القائمة المنسدلة المعدلة -----
-                            DropdownButtonFormField2<String>(
-                              value: _selectedRole,
-                              isExpanded: true,
-                              iconStyleData: const IconStyleData(
-                                icon: Icon(
-                                  Icons.keyboard_arrow_down_rounded,
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                              dropdownStyleData: DropdownStyleData(
-                                maxHeight: 180,
-                                elevation: 4,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(
-                                    AppSizes.rSmall,
-                                  ),
-                                  color: AppColors.secondary,
-                                ),
-                                offset: const Offset(
-                                  0,
-                                  -10,
-                                ), // تعديل موقع القائمة المنسدلة (y) للأسفل
-                              ),
-                              decoration: InputDecoration(
-                                labelText: 'نوع الحساب',
-                                labelStyle: AppTypography.bodySecondary
-                                    .copyWith(
-                                      color: AppColors.textPrimary.withValues(
-                                        alpha: 0.8,
-                                      ),
-                                      fontSize: 14,
-                                    ),
-                                filled: true,
-                                fillColor: Colors.transparent,
-                                isDense: true,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 10,
-                                ),
-                                prefixIcon: const Icon(
-                                  Icons.groups_outlined,
-                                  color: AppColors.textPrimary,
-                                  size: 15,
-                                ),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    AppSizes.rSmall,
-                                  ),
-                                  borderSide: const BorderSide(
-                                    color: AppColors.textPrimary,
-                                    width: 1.1,
-                                  ),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    AppSizes.rSmall,
-                                  ),
-                                  borderSide: const BorderSide(
-                                    color: AppColors.textPrimary,
-                                    width: 1.1,
-                                  ),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    AppSizes.rSmall,
-                                  ),
-                                  borderSide: const BorderSide(
-                                    color: AppColors.primary,
-                                    width: 1.5,
-                                  ),
-                                ),
-                                errorBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    AppSizes.rSmall,
-                                  ),
-                                  borderSide: BorderSide(
-                                    color: Colors.red.shade700,
-                                  ),
-                                ),
-                              ),
-                              items: _roleOptions.entries
-                                  .map(
-                                    (entry) => DropdownMenuItem<String>(
-                                      value: entry.key,
-                                      child: Align(
-                                        alignment: Alignment.centerRight,
-                                        child: Text(
-                                          entry.value,
-                                          style: AppTypography.body.copyWith(
-                                            color: AppColors.textPrimary,
-                                            fontSize: 14,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  )
-                                  .toList(),
-                              onChanged: (role) =>
-                                  setState(() => _selectedRole = role),
-                              validator: AuthService.validateAccountRole,
-                            ),
-                            // ------------------------------------
-
-                            const SizedBox(height: 20),
                             AuthTextField(
                               controller: _emailController,
                               label: 'البريد الإلكتروني',
@@ -300,9 +180,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 () => _obscureConfirmation =
                                     !_obscureConfirmation,
                               ),
-                              validator: (value) =>
+                              validator: (v) =>
                                   AuthService.validatePasswordConfirmation(
-                                    value,
+                                    v,
                                     _passwordController.text,
                                   ),
                             ),

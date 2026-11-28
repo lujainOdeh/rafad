@@ -60,8 +60,13 @@ before deployment.
 5. For static validation, run `flutter analyze`; run `flutter test` when tests
    exist.
 
-The default `MaterialApp.home` is `RegisterScreen`; named routes include
-`/login`, `/signup`, `/register`, and `/home`. The current worktree imports
+The default `MaterialApp.home` is `SplashScreen`. The first-use flow is
+splash → onboarding → account-type selection → login. After login, the saved
+role in `users/{uid}.roles` determines whether the user sees the home screen,
+zakat dashboard, or charity dashboard. The selected type is checked against
+the saved role and is not written during login. Named routes include
+`/choose-type`, `/login`, `/signup`, `/register`, `/home`,
+`/charity-dashboard`, and `/zakat-dashboard`. The current worktree imports
 `lib/screens/home/user/home_screen.dart`; the older
 `lib/screens/home/home_screen.dart` path is deleted in the current Git
 working tree. Chat screen files are also deleted in the current worktree.

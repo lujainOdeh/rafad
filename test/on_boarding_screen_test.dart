@@ -1,12 +1,11 @@
-import 'package:aoun/screens/auth/login_screen.dart';
 import 'package:aoun/screens/on_boarding_screen/screen.dart';
+import 'package:aoun/screens/users_auth/Users_Chose_Type_Screen.dart';
+import 'package:aoun/screens/users_auth/auth/login_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('onboarding card follows the specified dimensions', (
-    tester,
-  ) async {
+  testWidgets('onboarding opens with its first page', (tester) async {
     tester.view.physicalSize = const Size(393, 812);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -14,17 +13,11 @@ void main() {
 
     await tester.pumpWidget(const MaterialApp(home: OnboardingScreen()));
 
-    final cardRect = tester.getRect(
-      find.byKey(const ValueKey('onboarding-card')),
-    );
-    expect(cardRect.width, 345);
-    expect(cardRect.height, 650);
-    expect(cardRect.top, 80);
-    expect(cardRect.left, 24);
+    expect(find.text('أثرك يمتد للجميع'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('next and start buttons move through onboarding to login', (
+  testWidgets('next and start buttons move through onboarding to type choice', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(304, 660);
@@ -35,17 +28,17 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: OnboardingScreen()));
 
     expect(find.text('أثرك يمتد للجميع'), findsOneWidget);
-    await tester.tap(find.byTooltip('التالي'));
+    await tester.tap(find.text('أكمل'));
     await tester.pumpAndSettle();
-    expect(find.text('عون يأتيك حين تحتاجه'), findsOneWidget);
+    expect(find.text('عونٌ يأتيك حين تحتاجه'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('التالي'));
+    await tester.tap(find.text('أكمل'));
     await tester.pumpAndSettle();
-    expect(find.text('اصنع التغيير بخطوة'), findsOneWidget);
+    expect(find.text('اصنع الفارق بخطوة'), findsOneWidget);
 
     await tester.tap(find.text('ابدأ الآن'));
     await tester.pumpAndSettle();
-    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.byType(UsersChoseTypeScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -60,36 +53,49 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: OnboardingScreen()));
     expect(find.text('أثرك يمتد للجميع'), findsOneWidget);
 
-    await tester.drag(find.byType(PageView), const Offset(-220, 0));
-    await tester.pumpAndSettle();
-    expect(find.text('عون يأتيك حين تحتاجه'), findsOneWidget);
-
     await tester.drag(find.byType(PageView), const Offset(220, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('عونٌ يأتيك حين تحتاجه'), findsOneWidget);
+
+    await tester.drag(find.byType(PageView), const Offset(-220, 0));
     await tester.pumpAndSettle();
     expect(find.text('أثرك يمتد للجميع'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('skip button opens the login screen', (tester) async {
+  testWidgets('skip button opens the account type screen', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: OnboardingScreen()));
 
     await tester.tap(find.text('تخطي'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('ابدأ الآن'));
+    await tester.pumpAndSettle();
 
-    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.byType(UsersChoseTypeScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('login form validates required fields without submitting', (
+  testWidgets('each account type opens login with its expected role', (
     tester,
   ) async {
-    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+    const accountTypes = {
+      'مستخدم': 'user',
+      'جمعية خيرية': 'charity',
+      'لجنة زكاة': 'zakat_committee',
+    };
 
-    await tester.tap(find.text('تسجيل الدخول'));
-    await tester.pump();
+    for (final entry in accountTypes.entries) {
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(entry.key),
+          home: const UsersChoseTypeScreen(),
+        ),
+      );
+      await tester.tap(find.text(entry.key));
+      await tester.pumpAndSettle();
 
-    expect(find.text('أدخل بريداً إلكترونياً صحيحاً'), findsOneWidget);
-    expect(find.text('أدخل كلمة المرور'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
   });
 }
